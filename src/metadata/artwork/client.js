@@ -1,3 +1,5 @@
+import { analyzeImage } from './image.js';
+import { getSharedCoordinator } from '../requests/coordinator.js';
 
 import { performance } from "node:perf_hooks";
 
@@ -21,6 +23,7 @@ export class ArtworkError extends Error {
             code = "ARTWORK_ERROR",
             statusCode = null,
             receivedBytes = 0,
+            retryAfter = null,
         } = {}
     ) {
         super(message);
@@ -29,6 +32,7 @@ export class ArtworkError extends Error {
         this.code = code;
         this.statusCode = statusCode;
         this.receivedBytes = receivedBytes;
+        this.retryAfter = retryAfter;
     }
 }
 
@@ -225,6 +229,10 @@ export async function downloadArtwork(
         fetchImpl = globalThis.fetch,
         timeoutMs = ARTWORK_CONFIG.timeoutMs,
         maxBytes = ARTWORK_CONFIG.maxImageBytes,
+        signal,
+        admissionSignal,
+        rate,
+        maxAttempts,
     } = {}
 ) {
     validateArtworkUrl(url);
@@ -235,8 +243,15 @@ export async function downloadArtwork(
         maxBytes
     );
 
+    const download = () => fetchArtwork(url, { fetchImpl, timeoutMs, maxBytes, cancellation: signal });
+    if (fetchImpl !== globalThis.fetch) return download();
+    return getSharedCoordinator().request('artwork', download, { signal, admissionSignal, rate, maxAttempts });
+}
+
+async function fetchArtwork(url, { fetchImpl, timeoutMs, maxBytes, cancellation }) {
     const startedAt = performance.now();
-    const signal = AbortSignal.timeout(timeoutMs);
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = cancellation ? AbortSignal.any([timeout, cancellation]) : timeout;
 
     const tracker = {
         receivedBytes: 0,
@@ -279,20 +294,22 @@ export async function downloadArtwork(
                 {
                     code: "HTTP_ERROR",
                     statusCode: response.status,
+                    retryAfter: response.headers.get("retry-after"),
                 }
             );
         }
 
-        const contentType = getContentType(response);
+        const missingContentType = !response.headers.has("content-type");
+        let contentType = getContentType(response);
 
         if (
-            !ARTWORK_CONFIG.allowedContentTypes.includes(
+            !missingContentType && !ARTWORK_CONFIG.allowedContentTypes.includes(
                 contentType
             )
         ) {
             throw new ArtworkError(
                 "Unsupported artwork content type.",
-                { code: "UNSUPPORTED_CONTENT_TYPE" }
+                { code: "UNSUPPORTED_CONTENT_TYPE", statusCode: response.status }
             );
         }
 
@@ -335,6 +352,22 @@ export async function downloadArtwork(
             );
         }
 
+        if (missingContentType) {
+            // Some TMDB CDN JPEG responses omit the header. Require JPEG
+            // framing and structural validation before assigning a media type.
+            try {
+                if (buffer.length < 4 || buffer.readUInt16BE(buffer.length - 2) !== 0xffd9) {
+                    throw new Error("Missing JPEG end marker.");
+                }
+                analyzeImage(buffer, "image/jpeg");
+                contentType = "image/jpeg";
+            } catch {
+                throw new ArtworkError("Artwork without a content type is not a validated JPEG.", {
+                    code: "UNSUPPORTED_CONTENT_TYPE", statusCode: response.status,
+                });
+            }
+        }
+
         return {
             url,
             contentType,
@@ -350,6 +383,8 @@ export async function downloadArtwork(
         ) {
             await cancelBody(response);
         }
+
+        cancellation?.throwIfAborted();
 
         if (error instanceof ArtworkError) {
             error.receivedBytes = tracker.receivedBytes;

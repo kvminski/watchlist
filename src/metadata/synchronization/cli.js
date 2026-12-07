@@ -4,7 +4,7 @@ import { createInterface } from "node:readline/promises";
 
 import pool from "../../db.js";
 
-import { createSyncConfig } from "./config.js";
+import { createSyncConfig, parseRequestLimit } from "./config.js";
 import { runMetadataSynchronization } from "./index.js";
 
 import {
@@ -46,6 +46,8 @@ async function main() {
             recover: { type: "boolean" },
             help: { type: "boolean" },
             limit: { type: "string" },
+            "imdb-ids": { type: "string" },
+            "max-requests": { type: "string" },
             operation: { type: "string" },
         },
         strict: true,
@@ -59,6 +61,8 @@ Metadata Synchronization
 Options:
   --live         Execute live synchronization
   --limit N      Maximum number of series (default: 10)
+  --imdb-ids     Exact ranked IMDb IDs, comma-separated. Cannot be combined with --limit.
+  --max-requests N  Cap request attempts and disable retries. Requires --imdb-ids.
   --operation    matching, metadata or full
   --status       Display synchronization history
   --recover      Recover interrupted synchronization
@@ -72,6 +76,8 @@ Options:
         (
             values.live ||
             values.limit !== undefined ||
+            values["imdb-ids"] !== undefined ||
+            values["max-requests"] !== undefined ||
             values.operation !== undefined ||
             (values.status && values.recover)
         )
@@ -137,10 +143,14 @@ Options:
         throw new Error("Invalid series limit");
     }
 
+    if (values.limit !== undefined && values["imdb-ids"] !== undefined) {
+        throw new Error("Use either --limit or --imdb-ids");
+    }
+
     const options = {
-        limit: values.limit === undefined
-            ? 10
-            : Number(values.limit),
+        limit: values.limit === undefined ? undefined : Number(values.limit),
+        imdbIds: values["imdb-ids"]?.split(","),
+        maxRequests: parseRequestLimit(values["max-requests"]),
 
         operation: values.operation ?? "full",
         dryRun: !values.live,
@@ -155,7 +165,9 @@ Options:
     if (values.live) {
         options.confirmed = await confirmExecution(
             `Live synchronization of up to ${config.limit} series ` +
-            `(${config.operation}). Database writes and API requests enabled.`,
+            `(${config.operation}). ` +
+            (options.maxRequests === undefined ? "" : `At most ${config.maxRequests} requests with no retries. `) +
+            "Database writes and API requests enabled.",
             "START"
         );
 

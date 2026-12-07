@@ -15,7 +15,7 @@ import {
 
 import RankingTabs from './RankingTabs.jsx';
 
-function renderRankingTabs(activeRanking = 'overall') {
+function renderRankingTabs(activeRanking = 'allTimeBest') {
     const onRankingChange = vi.fn();
 
     const result = render(
@@ -42,7 +42,7 @@ describe('RankingTabs', () => {
         ).toBeInTheDocument();
     });
 
-    it('TABS-02: renders exactly five ranking buttons', () => {
+    it('TABS-02: renders exactly seven ranking buttons', () => {
         renderRankingTabs();
 
         const group = screen.getByRole('group', {
@@ -51,7 +51,7 @@ describe('RankingTabs', () => {
 
         expect(
             within(group).getAllByRole('button'),
-        ).toHaveLength(5);
+        ).toHaveLength(7);
     });
 
     it('TABS-03: displays ranking labels in the expected order', () => {
@@ -62,11 +62,13 @@ describe('RankingTabs', () => {
             .map((button) => button.textContent.trim());
 
         expect(labels).toEqual([
-            'Overall',
-            'TV Series',
-            'Long-running',
-            'Miniseries',
-            'Most Popular',
+            'All-Time Best',
+            'New Releases',
+            'Returning Series',
+            'Best of Poland',
+            'Korean Dramas',
+            'Best Miniseries',
+            'Long-running Series',
         ]);
     });
 
@@ -75,7 +77,7 @@ describe('RankingTabs', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'Overall',
+                name: 'All-Time Best',
             }),
         ).toHaveAttribute('aria-pressed', 'true');
     });
@@ -90,7 +92,7 @@ describe('RankingTabs', () => {
             },
         );
 
-        expect(inactiveButtons).toHaveLength(4);
+        expect(inactiveButtons).toHaveLength(6);
 
         expect(
             screen.getAllByRole('button', {
@@ -104,7 +106,7 @@ describe('RankingTabs', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'Overall',
+                name: 'All-Time Best',
             }),
         ).toHaveClass('ranking-tab-active');
     });
@@ -127,20 +129,21 @@ describe('RankingTabs', () => {
     });
 
     it.each([
-        ['TABS-08', 'Overall', 'overall'],
-        ['TABS-09', 'TV Series', 'series'],
-        ['TABS-10', 'Long-running', 'longRunning'],
-        ['TABS-11', 'Miniseries', 'miniseries'],
-        ['TABS-12', 'Most Popular', 'popular'],
+        ['TABS-08', 'All-Time Best', 'allTimeBest'],
+        ['TABS-09', 'Returning Series', 'returningSeries'],
+        ['TABS-19', 'Best of Poland', 'bestOfPoland'],
+        ['TABS-20', 'Korean Dramas', 'koreanDramas'],
+        ['TABS-10', 'Long-running Series', 'longRunningSeries'],
+        ['TABS-11', 'Best Miniseries', 'bestMiniseries'],
     ])(
         '%s: reports selection of the %s ranking',
         async (_id, label, rankingId) => {
             const user = userEvent.setup();
 
             const { onRankingChange } = renderRankingTabs(
-                rankingId === 'overall'
-                    ? 'series'
-                    : 'overall',
+                rankingId === 'allTimeBest'
+                    ? 'returningSeries'
+                    : 'allTimeBest',
             );
 
             await user.click(
@@ -165,20 +168,20 @@ describe('RankingTabs', () => {
 
         rerender(
             <RankingTabs
-                activeRanking="miniseries"
+                activeRanking="bestMiniseries"
                 onRankingChange={onRankingChange}
             />,
         );
 
         expect(
             screen.getByRole('button', {
-                name: 'Miniseries',
+                name: 'Best Miniseries',
             }),
         ).toHaveAttribute('aria-pressed', 'true');
 
         expect(
             screen.getByRole('button', {
-                name: 'Overall',
+                name: 'All-Time Best',
             }),
         ).toHaveAttribute('aria-pressed', 'false');
 
@@ -219,7 +222,7 @@ describe('RankingTabs', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'TV Series',
+                name: 'New Releases',
             }),
         ).toHaveFocus();
 
@@ -228,7 +231,7 @@ describe('RankingTabs', () => {
         expect(onRankingChange).toHaveBeenCalledTimes(1);
 
         expect(onRankingChange).toHaveBeenCalledWith(
-            'series',
+            'newReleases',
         );
     });
 
@@ -243,7 +246,7 @@ describe('RankingTabs', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'Long-running',
+                name: 'Returning Series',
             }),
         ).toHaveFocus();
 
@@ -252,7 +255,7 @@ describe('RankingTabs', () => {
         expect(onRankingChange).toHaveBeenCalledTimes(1);
 
         expect(onRankingChange).toHaveBeenCalledWith(
-            'longRunning',
+            'returningSeries',
         );
     });
 
@@ -263,23 +266,23 @@ describe('RankingTabs', () => {
 
         await user.click(
             screen.getByRole('button', {
-                name: 'Miniseries',
+                name: 'Best Miniseries',
             }),
         );
 
         expect(onRankingChange).toHaveBeenCalledWith(
-            'miniseries',
+            'bestMiniseries',
         );
 
         expect(
             screen.getByRole('button', {
-                name: 'Overall',
+                name: 'All-Time Best',
             }),
         ).toHaveAttribute('aria-pressed', 'true');
 
         expect(
             screen.getByRole('button', {
-                name: 'Miniseries',
+                name: 'Best Miniseries',
             }),
         ).toHaveAttribute('aria-pressed', 'false');
     });

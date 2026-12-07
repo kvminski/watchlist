@@ -1,17 +1,19 @@
 import { Link, useLocation } from 'react-router-dom';
 
+import { getSeriesDestination } from '../../api/tmdb.js';
 import Artwork from "../artwork/Artwork.jsx";
-import { formatCount, formatYears } from "../../utils/formatSeries.js";
+import TmdbRating from "../ratings/TmdbRating.jsx";
+import {
+    formatCount, formatOriginCountries, formatRankingTitle, formatTmdbRating, formatYears,
+} from "../../utils/formatSeries.js";
 
 import './RankingItem.css';
 
-function RankingItem({ item }) {
-    const { search } = useLocation();
-    const tmdbRating = item.metadata?.provider === "tmdb"
-        ? item.metadata.rating?.averageRating
-        : null;
-
-    const hasTmdbRating = Number.isFinite(tmdbRating);
+function RankingItem({ item, preferOriginalTitle }) {
+    const { pathname, search } = useLocation();
+    const title = item.unavailable ? 'Identity pending' : formatRankingTitle(item, preferOriginalTitle);
+    const originCountries = formatOriginCountries(item.metadata?.originCountries);
+    const tmdbRating = formatTmdbRating(item.metadata);
 
     const isTopThree = item.rank >= 1 && item.rank <= 3;
 
@@ -34,17 +36,26 @@ function RankingItem({ item }) {
 
             <div className="ranking-item-details">
                 <h3 className="ranking-item-title">
-                    <Link
-                        className="app-route-link"
-                        to={`/series/${encodeURIComponent(item.imdb_id)}`}
-                        state={{ rankingSearch: search }}
+                    {item.unavailable ? title : <Link
+                        className="ranking-item-title-link"
+                        to={getSeriesDestination(item)}
+                        state={{ rankingPathname: pathname, rankingSearch: search }}
                     >
-                        {item.primary_title}
-                    </Link>
+                        {title}
+                    </Link>}
                 </h3>
 
+                {item.unavailable ? (
+                    <div className="ranking-item-years">TMDB match not yet verified.</div>
+                ) : <>
                 <div className="ranking-item-years">
                     {formatYears(item.start_year, item.end_year)}
+                    {originCountries && (
+                        <>
+                            <span aria-hidden="true"> · </span>
+                            <span>{originCountries}</span>
+                        </>
+                    )}
                 </div>
 
                 <div className="ranking-item-metadata">
@@ -61,38 +72,23 @@ function RankingItem({ item }) {
                     <span aria-hidden="true">·</span>
 
                     <span>
-                        {formatCount(item.num_votes, 'vote')}
+                        {item.num_votes === null ? 'No rating votes' : formatCount(item.num_votes, 'vote')}
                     </span>
                 </div>
-            </div>
-
-            <div className="ranking-item-metric">
-                <span className="ranking-item-imdb">
-                    {item.average_rating.toFixed(1)}
-                </span>
-
-                <span className="ranking-item-metric-label">
-                    IMDb
-                </span>
+                </>}
             </div>
 
             <div className="ranking-item-metric ranking-item-metric-tmdb">
-                <span className="ranking-item-tmdb">
-                    {hasTmdbRating ? tmdbRating.toFixed(1) : "—"}
-                </span>
-
-                <span className="ranking-item-metric-label">
-                    TMDB
-                </span>
+                <TmdbRating value={tmdbRating} unavailable={item.tmdb_id ? 'Not rated' : undefined} />
             </div>
 
             <div className="ranking-item-metric ranking-item-metric-score">
-                <span className="ranking-item-score">
-                    {item.ranking_score.toFixed(2)}
+                <span className={item.unavailable ? 'ranking-item-score ranking-item-score-pending' : 'ranking-item-score'}>
+                    {item.unavailable ? item.ranking_score : Number(item.ranking_score).toFixed(2)}
                 </span>
 
                 <span className="ranking-item-metric-label">
-                    Score
+                    Watchlist Score
                 </span>
             </div>
         </li>

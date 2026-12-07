@@ -1,0 +1,197 @@
+.home-intro .page-header {
+    margin-bottom: var(--space-2);
+}
+
+.home-intro .page-header-description {
+    max-width: none;
+}
+
+.home-intro-tagline {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-5);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-base);
+}
+
+.home-intro-tagline svg {
+    color: var(--color-accent);
+}
+
+.home-intro .page-header-title {
+    font-size: clamp(26px, 3vw, 36px);
+}
+
+.home-ranking + .home-ranking {
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+}
+
+.home-ranking-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.home-ranking-heading h2 {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    line-height: 1.25;
+}
+
+.home-ranking-heading-link {
+    color: var(--color-text);
+}
+
+.home-ranking-heading-link:hover {
+    color: var(--color-accent);
+}
+
+.home-ranking-full {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.home-intro-tagline svg,
+.home-ranking-arrow {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .home-ranking-arrow {
+        transition: transform var(--transition-fast);
+    }
+
+    .home-ranking-full:hover .home-ranking-arrow {
+        transform: translateX(3px);
+    }
+}
+
+.home-ranking-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-ranking-series {
+    display: block;
+    border-radius: var(--radius-small);
+    overflow-wrap: anywhere;
+}
+
+.home-ranking-series:hover .home-ranking-title {
+    color: var(--color-accent);
+}
+
+.home-ranking-series:focus-visible {
+    outline-offset: 3px;
+}
+
+.home-ranking-series .artwork__image {
+    transition: transform var(--transition-fast);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .home-ranking-series:hover .artwork__image {
+        transform: scale(1.02);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-ranking-series .artwork__image {
+        transition: none;
+    }
+}
+
+.home-ranking-caption {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.home-ranking-number {
+    color: var(--color-accent);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.05em;
+    line-height: 1;
+}
+
+.home-ranking-title {
+    display: block;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.3;
+}
+
+.home-ranking-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+}
+
+.home-ranking-years {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.home-ranking-votes {
+    display: block;
+    text-align: end;
+}
+
+.home-ranking-pending-score {
+    overflow-wrap: anywhere;
+}
+
+.home-ranking-meta .tmdb-rating {
+    font-size: var(--font-size-sm);
+}
+
+.home-ranking-empty {
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+    .home-ranking-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-4);
+    }
+}
+
+@media (max-width: 600px) {
+    .home-ranking-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4) var(--space-3);
+    }
+
+    .home-ranking + .home-ranking {
+        margin-top: var(--space-8);
+        padding-top: var(--space-4);
+    }
+
+    .home-ranking-heading h2 {
+        font-size: var(--font-size-lg);
+    }
+
+    .home-ranking-title {
+        font-size: var(--font-size-md);
+    }
+}

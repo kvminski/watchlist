@@ -378,6 +378,13 @@ async function testRankingPresets(client) {
             'Tie A',
             'Tie B',
         ],
+        allTimeBest: ['Long Series', 'Popular Series', 'Short Series', 'Miniseries', 'No Episodes'],
+        bestMiniseries: ['Miniseries'],
+        longRunningSeries: ['Long Series'],
+        newReleases: [],
+        returningSeries: [],
+        bestOfPoland: [],
+        koreanDramas: [],
     };
 
     const results = {};
@@ -385,7 +392,7 @@ async function testRankingPresets(client) {
     for (const ranking of Object.keys(RANKING_PRESETS)) {
         const result = await getRanking(
             ranking,
-            { limit: 200 },
+            { limit: 200, historicalMemberships },
             client
         );
 
@@ -419,6 +426,105 @@ async function testRankingPresets(client) {
     }
 
     return results;
+}
+
+async function testCalendarRankings(client) {
+    const year = new Date().getUTCFullYear();
+
+    await client.query('SAVEPOINT calendar_rankings');
+    try {
+        for (const [index, title, startYear, votes, firstEpisode, episodeYear, active] of [
+            [1, 'Current Premiere', year, 500, true, year, true],
+            [2, 'Low-vote Premiere', year, 499, true, year, true],
+            [3, 'Previous Premiere', year - 1, 500, true, year - 1, true],
+            [4, 'Current Return', year - 1, 1_000, true, year, true],
+            [5, 'Continuing Season', year - 1, 1_000, false, year, true],
+            [6, 'Previous Return', year - 1, 1_000, true, year - 1, true],
+            [7, 'Inactive First Episode', year - 1, 1_000, true, year, false],
+            [8, 'Unknown Start Year', null, 1_000, true, year, true],
+            [9, 'Low-vote Return', year - 1, 999, true, year, true],
+            [10, 'Same-year Second Season', year, 1_000, true, year, true],
+            [11, 'Undated First Episode', year - 1, 1_000, true, null, true],
+        ]) {
+            const id = await insertTitle(client, {
+                imdbId: `tt_calendar_${index}`, title, votes, rating: 8,
+                seasons: 3, episodes: 3,
+            });
+            await client.query('UPDATE titles SET start_year = $1 WHERE id = $2', [startYear, id]);
+            await client.query(
+                `UPDATE episodes SET episode_number = $1, start_year = $2, is_active = $3
+                 WHERE title_id = $4 AND season_number >= 2`,
+                [firstEpisode ? 1 : 2, episodeYear, active, id],
+            );
+        }
+        await refreshViews(client);
+        const premieres = await getRanking('newReleases', {}, client);
+        const returns = await getRanking('returningSeries', {}, client);
+
+        assert.equal(premieres.year, year);
+        assert.equal(returns.year, year);
+        assert.equal(premieres.totalCount, 2);
+        assert.equal(returns.totalCount, 1);
+        assert.deepEqual(premieres.items.map(item => item.primary_title).sort(), [
+            'Current Premiere', 'Same-year Second Season',
+        ]);
+        assert.deepEqual(returns.items.map(item => item.primary_title), ['Current Return']);
+        console.log('PASS: Calendar ranking years, vote boundaries, and later-season premiere deduplication');
+    } finally {
+        await client.query('ROLLBACK TO SAVEPOINT calendar_rankings');
+        await client.query('RELEASE SAVEPOINT calendar_rankings');
+    }
+}
+
+const historicalMemberships = {
+    bestOfPoland: ['tt99000011', 'tt99000012'],
+    koreanDramas: ['tt99000013', 'tt99000014'],
+};
+
+async function testPolandRanking(client) {
+    await client.query('SAVEPOINT poland_ranking');
+    try {
+        for (const [imdbId, title, votes] of [
+            ['tt99000011', 'Previously reviewed series', 250],
+            ['tt99000012', 'Newly included series with few votes', 25],
+            ['tt5180504', 'Outside the curated list', 100_000],
+        ]) {
+            await insertTitle(client, { imdbId, title, votes, rating: 9 });
+        }
+        await refreshViews(client);
+        const result = await getRanking('bestOfPoland', { historicalMemberships }, client);
+        assert.equal(result.totalCount, 2);
+        assert.deepEqual(result.items.map(item => item.imdb_id).sort(), ['tt99000011', 'tt99000012']);
+        console.log('PASS: Best of Poland includes curated series below the previous vote floor');
+    } finally {
+        await client.query('ROLLBACK TO SAVEPOINT poland_ranking');
+        await client.query('RELEASE SAVEPOINT poland_ranking');
+    }
+}
+
+async function testKoreanRanking(client) {
+    await client.query('SAVEPOINT korean_ranking');
+    try {
+        for (const [imdbId, title, votes] of [
+            ['tt99000013', 'Higher-vote series', 2_000],
+            ['tt99000014', 'Lower-vote series', 100],
+            ['tt5180504', 'Outside the curated list', 100_000],
+        ]) {
+            await insertTitle(client, { imdbId, title, votes, rating: 9 });
+        }
+        await refreshViews(client);
+
+        const first = await getRanking('koreanDramas', { historicalMemberships, limit: 1 }, client);
+        const second = await getRanking('koreanDramas', { historicalMemberships, limit: 1, offset: 1 }, client);
+        assert.equal(first.totalCount, 2);
+        assert.equal(second.totalCount, 2);
+        assert.deepEqual(first.items.map(item => [item.imdb_id, item.rank]), [['tt99000013', 1]]);
+        assert.deepEqual(second.items.map(item => [item.imdb_id, item.rank]), [['tt99000014', 2]]);
+        console.log('PASS: Korean Dramas verifies curated membership, vote order, and pagination');
+    } finally {
+        await client.query('ROLLBACK TO SAVEPOINT korean_ranking');
+        await client.query('RELEASE SAVEPOINT korean_ranking');
+    }
 }
 
 function testReferencePopulation(results) {
@@ -479,7 +585,7 @@ function testSorting(results) {
             const previous = result.items[i - 1];
             const current = result.items[i];
 
-            if (ranking === 'popular') {
+            if (RANKING_PRESETS[ranking].sortBy === 'numVotes') {
                 assert.ok(
                     previous.num_votes >= current.num_votes
                 );
@@ -1055,6 +1161,9 @@ async function testRanking() {
 
             await testPagination(client, results.overall);
             await testInvalidParameters(client);
+            await testCalendarRankings(client);
+            await testPolandRanking(client);
+            await testKoreanRanking(client);
 
             await testMaximumLimit(client);
             await testStringIdentifiers(client);

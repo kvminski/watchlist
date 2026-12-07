@@ -2,7 +2,7 @@ import RankingItem from './RankingItem.jsx';
 
 import './RankingList.css';
 
-function RankingList({ items }) {
+function RankingList({ items, preferOriginalTitle = false }) {
     return (
         <ol
             className="ranking-list"
@@ -11,8 +11,9 @@ function RankingList({ items }) {
         >
             {items.map((item) => (
                 <RankingItem
-                    key={item.id}
+                    key={item.id ?? item.rank}
                     item={item}
+                    preferOriginalTitle={preferOriginalTitle}
                 />
             ))}
         </ol>

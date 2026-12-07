@@ -7,6 +7,7 @@ function RankingPagination({
     pageSize,
     totalCount,
     onPageChange,
+    label = 'Ranking pagination',
 }) {
     const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -23,7 +24,7 @@ function RankingPagination({
     return (
         <nav
             className="ranking-pagination"
-            aria-label="Ranking pagination"
+            aria-label={label}
         >
             <p className="ranking-pagination-summary">
                 Showing {numberFormatter.format(firstItem)}

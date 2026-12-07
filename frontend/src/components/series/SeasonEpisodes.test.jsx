@@ -18,9 +18,10 @@ const response = {
             runtimeMinutes: 45,
             airDate: '2008-01-20',
             overview: 'An introduction.',
+            tmdbRating: { averageRating: 8.6, numVotes: 124 },
             artwork: { still: { url: '/artwork/prologue.jpg', width: 320, height: 180 } },
         },
-        { episodeNumber: 2, name: null, runtimeMinutes: 0, airDate: 'invalid' },
+        { episodeNumber: 2, name: null, runtimeMinutes: 0, airDate: 'invalid', tmdbRating: null },
     ],
 };
 
@@ -53,14 +54,18 @@ describe('Expandable episode list', () => {
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
         expect(toggle).toHaveAccessibleName('Hide episodes for season 1');
         expect(panel).toBeVisible();
-        expect(within(prologue).getByRole('heading', { level: 4 })).toHaveTextContent('Episode 0 · Prologue');
+        expect(within(prologue).getByRole('heading', { level: 4 })).toHaveAccessibleName('Episode 0 · Prologue');
         expect(within(second).getByRole('heading', { level: 4 })).toHaveTextContent('Episode 2');
-        expect(within(prologue).getByText('45 minutes')).toBeInTheDocument();
+        expect(within(prologue).getByText('45 min')).toBeInTheDocument();
         expect(within(prologue).getByText('Jan 20, 2008')).toHaveAttribute('datetime', '2008-01-20');
         expect(within(prologue).getByText('An introduction.')).toBeInTheDocument();
-        expect(prologue.querySelector('img')).toHaveAttribute('src', '/artwork/prologue.jpg');
-        expect(prologue.querySelector('img')).toHaveAttribute('loading', 'lazy');
-        expect(second.querySelector('.artwork__placeholder')).toBeInTheDocument();
+        expect(list.querySelector('img, .artwork__placeholder')).toBeNull();
+        expect(within(prologue).getByText('8.6')).toBeVisible();
+        expect(within(prologue).getByText('00')).toBeVisible();
+        expect(within(second).getByText('02')).toBeVisible();
+        expect(within(prologue.querySelector('.episode-rating')).getByText('124 votes')).toBeVisible();
+        expect(within(within(prologue).getByRole('list')).queryByText('124 votes')).not.toBeInTheDocument();
+        expect(within(second).getByText('Not rated')).toBeVisible();
         expect(within(second).queryByRole('list')).not.toBeInTheDocument();
 
         await user.click(toggle);
@@ -92,7 +97,7 @@ describe('Expandable episode list', () => {
         expect(screen.getByRole('button', { name: 'Show episodes for season 2' }))
             .toHaveAttribute('aria-expanded', 'false');
         await user.click(screen.getByRole('button', { name: 'Show episodes for season 2' }));
-        expect(await screen.findByText('Episode 1 · New season')).toBeVisible();
+        expect(await screen.findByRole('heading', { name: 'Episode 1 · New season' })).toBeVisible();
         expect(screen.getByRole('list', { name: 'Episodes for season 1' })).toBeVisible();
         expect(getSeasonDetails).toHaveBeenLastCalledWith(imdbId, 2, { signal: expect.any(AbortSignal) });
     });
@@ -162,11 +167,11 @@ describe('Expandable episode list', () => {
         await user.click(toggle);
         expect(signal.aborted).toBe(true);
         await user.click(toggle);
-        expect(await screen.findByText('Episode 1 · Fresh result')).toBeVisible();
+        expect(await screen.findByRole('heading', { name: 'Episode 1 · Fresh result' })).toBeVisible();
 
         await act(() => finishPrevious());
-        expect(screen.getByText('Episode 1 · Fresh result')).toBeVisible();
-        expect(screen.queryByText('Episode 0 · Prologue')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Episode 1 · Fresh result' })).toBeVisible();
+        expect(screen.queryByRole('heading', { name: 'Episode 0 · Prologue' })).not.toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 

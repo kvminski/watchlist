@@ -1,4 +1,8 @@
-export const RANKING_CATEGORIES = [
+import { DEFAULT_RANKING, RANKING_CATEGORIES, RANKING_PAGE_SIZE } from '../../../shared/ranking-categories.js';
+
+export { DEFAULT_RANKING, RANKING_CATEGORIES, RANKING_PAGE_SIZE };
+
+export const LEGACY_RANKING_CATEGORIES = [
     {
         id: 'overall',
         label: 'Overall',
@@ -26,6 +30,18 @@ export const RANKING_CATEGORIES = [
     },
 ];
 
-export const DEFAULT_RANKING = 'overall';
+export function getRankingDestination(id = DEFAULT_RANKING) {
+    return {
+        pathname: '/rankings',
+        search: id === DEFAULT_RANKING ? '' : `?ranking=${id}`,
+    };
+}
 
-export const RANKING_PAGE_SIZE = 50;
+export function getActiveRanking(searchParams) {
+    const values = searchParams.getAll('ranking');
+    const id = values.length === 1 ? values[0] : DEFAULT_RANKING;
+
+    return RANKING_CATEGORIES.find(category => category.id === id)
+        ?? LEGACY_RANKING_CATEGORIES.find(category => category.id === id)
+        ?? RANKING_CATEGORIES.find(category => category.id === DEFAULT_RANKING);
+}

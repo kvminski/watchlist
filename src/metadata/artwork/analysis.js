@@ -16,7 +16,6 @@ export const CATALOGUE_PROJECTION = Object.freeze({
     series_poster: 678,
     series_backdrop: 678,
     season_poster: 2792,
-    episode_still: 39678,
 });
 
 const SCENARIOS = Object.freeze({
@@ -39,7 +38,6 @@ const SCENARIOS = Object.freeze({
         ARTWORK_TYPES.SERIES_POSTER,
         ARTWORK_TYPES.SERIES_BACKDROP,
         ARTWORK_TYPES.SEASON_POSTER,
-        ARTWORK_TYPES.EPISODE_STILL,
     ]),
 });
 

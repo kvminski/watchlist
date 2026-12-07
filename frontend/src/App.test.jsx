@@ -5,6 +5,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 
 import userEvent from '@testing-library/user-event';
@@ -18,6 +19,10 @@ import {
 } from 'vitest';
 
 import App from './App.jsx';
+
+function RankingsRouter({ children }) {
+    return <MemoryRouter initialEntries={['/rankings']}>{children}</MemoryRouter>;
+}
 
 import { getRanking } from './api/rankings.js';
 
@@ -47,7 +52,7 @@ function createDeferredPromise() {
 }
 
 function mockRankingResponse(
-    ranking = 'overall',
+    ranking = 'allTimeBest',
     offset = 0,
     totalCount = 123,
 ) {
@@ -70,7 +75,7 @@ async function renderLoadedApp() {
         mockRankingResponse(),
     );
 
-    const result = render(<App />, { wrapper: MemoryRouter });
+    const result = render(<App />, { wrapper: RankingsRouter });
 
     await screen.findByRole('list', {
         name: 'TV series ranking',
@@ -139,7 +144,7 @@ describe('App integration', () => {
 
         expect(getRanking).toHaveBeenCalledTimes(1);
 
-        expectRankingRequest('overall');
+        expectRankingRequest('allTimeBest');
     });
 
     it('APP-03: displays a loading state while the request is pending', () => {
@@ -149,7 +154,7 @@ describe('App integration', () => {
             deferred.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             screen.getByRole('status', {
@@ -175,7 +180,7 @@ describe('App integration', () => {
             deferred.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             screen.getByRole('status', {
@@ -207,7 +212,7 @@ describe('App integration', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: 'Overall Ranking',
+                name: 'All-Time Best',
                 level: 2,
             }),
         ).toBeInTheDocument();
@@ -216,13 +221,13 @@ describe('App integration', () => {
     it('APP-06: displays the formatted total title count', async () => {
         getRanking.mockResolvedValueOnce(
             mockRankingResponse(
-                'overall',
+                'allTimeBest',
                 0,
                 8905,
             ),
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             await screen.findByText('8,905 titles'),
@@ -234,7 +239,7 @@ describe('App integration', () => {
             createRankingResponse(),
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             await screen.findByRole('heading', {
@@ -258,8 +263,57 @@ describe('App integration', () => {
         ).toBeInTheDocument();
 
         expect(
-            screen.getAllByRole('listitem'),
+            within(screen.getByRole('list', { name: 'TV series ranking' })).getAllByRole('listitem'),
         ).toHaveLength(3);
+    });
+
+    it('prefers original titles in Best of Poland and preserves series links', async () => {
+        getRanking.mockResolvedValueOnce(createRankingResponse({
+            ranking: 'bestOfPoland',
+            totalCount: 4,
+            items: [
+                createRankingItem({
+                    imdb_id: 'tt15096728',
+                    primary_title: 'High Water',
+                    original_title: 'Wielka woda',
+                }),
+                createRankingItem({
+                    id: '2',
+                    rank: 2,
+                    imdb_id: 'tt29420686',
+                    primary_title: '1670',
+                    original_title: null,
+                }),
+                createRankingItem({
+                    id: '3',
+                    rank: 3,
+                    imdb_id: 'tt37986748',
+                    primary_title: 'Scheda',
+                    original_title: ' ',
+                }),
+                createRankingItem({
+                    id: '4',
+                    rank: 4,
+                    imdb_id: 'tt99000001',
+                    primary_title: 'Blinded by the Lights',
+                    original_title: 'Ślepnąc od świateł',
+                }),
+            ],
+        }));
+
+        render(
+            <MemoryRouter initialEntries={['/?ranking=bestOfPoland']}>
+                <App />
+            </MemoryRouter>,
+        );
+
+        expect(await screen.findByRole('link', { name: 'Wielka woda' }))
+            .toHaveAttribute('href', '/series/tt15096728');
+        expect(screen.queryByRole('link', { name: 'High Water' })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '1670' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Scheda' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ślepnąc od świateł' }))
+            .toHaveAttribute('href', '/series/tt99000001');
     });
 
     it('APP-08: displays pagination for the loaded ranking', async () => {
@@ -283,27 +337,27 @@ describe('App integration', () => {
     it.each([
         [
             'APP-09',
-            'TV Series',
-            'series',
-            'TV Series Ranking',
+            'New Releases',
+            'newReleases',
+            'New Releases',
         ],
         [
             'APP-10',
-            'Long-running',
-            'longRunning',
+            'Long-running Series',
+            'longRunningSeries',
             'Long-running Series',
         ],
         [
             'APP-11',
-            'Miniseries',
-            'miniseries',
-            'Miniseries Ranking',
+            'Best Miniseries',
+            'bestMiniseries',
+            'Best Miniseries',
         ],
         [
             'APP-12',
-            'Most Popular',
-            'popular',
-            'Most Popular Series',
+            'Korean Dramas',
+            'koreanDramas',
+            'Korean Dramas',
         ],
     ])(
         '%s: switches to the %s ranking',
@@ -336,7 +390,7 @@ describe('App integration', () => {
             ).toHaveAttribute('aria-pressed', 'true');
 
             expect(
-                getButton('Overall'),
+                getButton('All-Time Best'),
             ).toHaveAttribute('aria-pressed', 'false');
         },
     );
@@ -347,14 +401,14 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         await user.click(
-            getButton('Overall'),
+            getButton('All-Time Best'),
         );
 
         expect(getRanking).toHaveBeenCalledTimes(1);
 
         expect(
             screen.getByRole('heading', {
-                name: 'Overall Ranking',
+                name: 'All-Time Best',
             }),
         ).toBeInTheDocument();
     });
@@ -365,7 +419,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 50),
+            mockRankingResponse('allTimeBest', 50),
         );
 
         await user.click(
@@ -376,7 +430,7 @@ describe('App integration', () => {
             await screen.findByText('Page 2 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('overall', 50);
+        expectRankingRequest('allTimeBest', 50);
 
         expect(
             screen.getByText('#51'),
@@ -393,7 +447,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 50),
+            mockRankingResponse('allTimeBest', 50),
         );
 
         await user.click(
@@ -414,7 +468,7 @@ describe('App integration', () => {
             await screen.findByText('Page 1 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('overall', 0);
+        expectRankingRequest('allTimeBest', 0);
 
         expect(
             screen.getByText('#1'),
@@ -427,7 +481,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 100),
+            mockRankingResponse('allTimeBest', 100),
         );
 
         await user.click(
@@ -438,7 +492,7 @@ describe('App integration', () => {
             await screen.findByText('Page 3 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('overall', 100);
+        expectRankingRequest('allTimeBest', 100);
 
         expect(
             getButton('Next'),
@@ -455,7 +509,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 100),
+            mockRankingResponse('allTimeBest', 100),
         );
 
         await user.click(
@@ -476,7 +530,7 @@ describe('App integration', () => {
             await screen.findByText('Page 1 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('overall', 0);
+        expectRankingRequest('allTimeBest', 0);
 
         expect(
             getButton('First'),
@@ -493,7 +547,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 100),
+            mockRankingResponse('allTimeBest', 100),
         );
 
         await user.click(
@@ -503,16 +557,16 @@ describe('App integration', () => {
         await screen.findByText('Page 3 / 3');
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('miniseries'),
+            mockRankingResponse('bestMiniseries'),
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         expect(
             await screen.findByRole('heading', {
-                name: 'Miniseries Ranking',
+                name: 'Best Miniseries',
             }),
         ).toBeInTheDocument();
 
@@ -520,7 +574,7 @@ describe('App integration', () => {
             screen.getByText('Page 1 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('miniseries', 0);
+        expectRankingRequest('bestMiniseries', 0);
 
         expect(getRanking).toHaveBeenCalledTimes(3);
     });
@@ -531,7 +585,7 @@ describe('App integration', () => {
         await renderLoadedApp();
 
         getRanking.mockResolvedValueOnce(
-            mockRankingResponse('overall', 50),
+            mockRankingResponse('allTimeBest', 50),
         );
 
         await user.click(

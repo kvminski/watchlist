@@ -271,15 +271,6 @@ export async function persistSeriesSnapshot(
                     savedEpisode
                 );
 
-                await saveArtwork(
-                    client,
-                    mappingId,
-                    expectedRevision,
-                    savedEpisode.id,
-                    "episode_still",
-                    episode.stillPath,
-                    statistics.artwork
-                );
             }
         }
 

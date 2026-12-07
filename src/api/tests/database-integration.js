@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 
-import app from "../app.js";
+import { createLegacyTestApp } from './legacy-app.js';
 import pool from "../../db.js";
+
+const app = await createLegacyTestApp();
 
 export async function verifyMetadataApi({
     client,

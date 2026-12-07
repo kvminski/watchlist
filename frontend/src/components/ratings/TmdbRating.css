@@ -1,0 +1,22 @@
+.tmdb-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.tmdb-rating-star {
+    color: var(--color-accent);
+}
+
+.tmdb-rating-value {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.tmdb-rating-source {
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-normal);
+}

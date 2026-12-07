@@ -2,8 +2,10 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
-import app from '../app.js';
+import { createLegacyTestApp } from './legacy-app.js';
 import pool from '../../db.js';
+
+const app = await createLegacyTestApp();
 
 let server;
 let baseUrl;
@@ -127,11 +129,36 @@ test('GET /api/rankings returns all ranking presets', async (t) => {
             'longRunning',
             'miniseries',
             'popular',
+            'allTimeBest',
+            'bestMiniseries',
+            'longRunningSeries',
+            'newReleases',
+            'returningSeries',
+            'bestOfPoland',
+            'koreanDramas',
         ],
     );
 
+    for (const id of ['newReleases', 'returningSeries']) {
+        assert.equal(response.body.rankings.find(ranking => ranking.id === id).cap, 100);
+    }
+
     assert.equal(query.mock.callCount(), 0);
 });
+
+for (const ranking of ['hiddenGems', 'globalFavorites']) {
+    test(`Removed ranking ${ranking} returns 404`, async (t) => {
+        const query = t.mock.method(pool, 'query', async () => {
+            assert.fail('Database should not be queried.');
+        });
+
+        const response = await request(`/api/rankings/${ranking}`);
+
+        assert.equal(response.status, 404);
+        assert.equal(response.body.error.code, 'RANKING_NOT_FOUND');
+        assert.equal(query.mock.callCount(), 0);
+    });
+}
 
 test('Unknown endpoint returns JSON 404', async () => {
     const response = await request('/api/unknown');

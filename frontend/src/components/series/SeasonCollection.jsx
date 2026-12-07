@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { getTmdbSeasonCollection } from '../../api/tmdb.js';
 import { getSeriesSeasons } from '../../api/series.js';
 import { formatAirDate, formatCount } from '../../utils/formatSeries.js';
 import Artwork from '../artwork/Artwork.jsx';
@@ -10,7 +11,7 @@ import SeasonEpisodes from './SeasonEpisodes.jsx';
 
 import './SeasonCollection.css';
 
-function SeasonCard({ imdbId, season }) {
+function SeasonCard({ imdbId, tmdbId, season }) {
     const title = `Season ${season.seasonNumber}`;
     const name = typeof season.name === 'string' ? season.name.trim() : '';
     const overview = typeof season.overview === 'string' ? season.overview.trim() : '';
@@ -33,12 +34,12 @@ function SeasonCard({ imdbId, season }) {
                 )}
                 {overview && <p className="season-card-overview">{overview}</p>}
             </div>
-            <SeasonEpisodes imdbId={imdbId} seasonNumber={season.seasonNumber} />
+            <SeasonEpisodes imdbId={imdbId} tmdbId={tmdbId} seasonNumber={season.seasonNumber} />
         </li>
     );
 }
 
-export default function SeasonCollection({ imdbId }) {
+export default function SeasonCollection({ imdbId, tmdbId }) {
     const [seasons, setSeasons] = useState(null);
     const [error, setError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
@@ -48,17 +49,17 @@ export default function SeasonCollection({ imdbId }) {
 
         async function loadSeasons() {
             try {
-                const result = await getSeriesSeasons(imdbId, { signal: controller.signal });
+                const result = await (tmdbId ? getTmdbSeasonCollection : getSeriesSeasons)(tmdbId ?? imdbId, { signal: controller.signal });
 
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 if (
-                    result?.imdbId !== imdbId
+                    (tmdbId ? result?.tmdbId !== Number(tmdbId) : result?.imdbId !== imdbId)
                     || !Array.isArray(result.seasons)
                     || result.seasons.some((season) =>
-                        !Number.isSafeInteger(season?.seasonNumber) || season.seasonNumber < 1,
+                        !Number.isSafeInteger(season?.seasonNumber) || season.seasonNumber < (tmdbId ? 0 : 1),
                     )
                 ) {
                     throw new Error('The server returned an unexpected season collection.');
@@ -74,7 +75,7 @@ export default function SeasonCollection({ imdbId }) {
 
         loadSeasons();
         return () => controller.abort();
-    }, [imdbId, retryCount]);
+    }, [imdbId, tmdbId, retryCount]);
 
     function retry() {
         setError(null);
@@ -94,7 +95,7 @@ export default function SeasonCollection({ imdbId }) {
             ) : (
                 <ol className="season-collection-list" role="list" aria-label="Season collection">
                     {seasons.map((season) => (
-                        <SeasonCard key={season.seasonNumber} imdbId={imdbId} season={season} />
+                        <SeasonCard key={season.seasonNumber} imdbId={imdbId} tmdbId={tmdbId} season={season} />
                     ))}
                 </ol>
             )}

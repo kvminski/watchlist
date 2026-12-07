@@ -5,6 +5,7 @@ import { createInterface } from "node:readline/promises";
 import pool from "../../../db.js";
 
 import { createArtworkSyncConfig } from "./config.js";
+import { parseRequestLimit } from "../../synchronization/config.js";
 import { runArtworkSynchronization } from "./index.js";
 
 import {
@@ -40,6 +41,8 @@ async function main() {
             force: { type: "boolean" },
             help: { type: "boolean" },
             limit: { type: "string" },
+            "imdb-ids": { type: "string" },
+            "max-requests": { type: "string" },
             types: { type: "string" },
         },
         strict: true,
@@ -64,6 +67,8 @@ Default mode: dry run
 Options:
   --live         Execute live synchronization
   --limit N      Maximum number of series (default: 10)
+  --imdb-ids     Exact ranked IMDb IDs, comma-separated. Cannot be combined with --limit.
+  --max-requests N  Cap download attempts and disable retries. Requires --imdb-ids.
   --types LIST   Comma-separated artwork types
   --force        Download artwork again
   --help         Display this help
@@ -72,7 +77,6 @@ Artwork types:
   series_poster
   series_backdrop
   season_poster
-  episode_still
 
 Examples:
   npm run update:artwork
@@ -94,10 +98,14 @@ Live execution requires:
         throw new Error("Invalid series limit");
     }
 
+    if (values.limit !== undefined && values["imdb-ids"] !== undefined) {
+        throw new Error("Use either --limit or --imdb-ids");
+    }
+
     const options = {
-        limit: values.limit === undefined
-            ? 10
-            : Number(values.limit),
+        limit: values.limit === undefined ? undefined : Number(values.limit),
+        imdbIds: values["imdb-ids"]?.split(","),
+        maxRequests: parseRequestLimit(values["max-requests"]),
 
         dryRun: !values.live,
         confirmed: false,
@@ -126,6 +134,7 @@ Live execution requires:
             `Live artwork synchronization of up to ${config.limit} series.\n` +
             `Artwork types: ${config.types.join(", ")}\n` +
             `Planned requests: ${preview.plan.plannedRequests}\n` +
+            (options.maxRequests === undefined ? "" : `Request cap: ${config.maxRequests}, no retries\n`) +
             `Force download: ${config.force ? "yes" : "no"}\n` +
             "File storage and database writes enabled."
         );

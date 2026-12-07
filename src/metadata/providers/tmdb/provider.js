@@ -72,14 +72,15 @@ function validateUniqueProperty(
     }
 }
 
-export async function findByImdbId(imdbId) {
+export async function findByImdbId(imdbId, options) {
     validateImdbId(imdbId);
 
     const data = await tmdbGet(
         `find/${imdbId}`,
         {
             external_source: 'imdb_id'
-        }
+        },
+        options
     );
 
     if (
@@ -128,11 +129,11 @@ export async function findByImdbId(imdbId) {
     return candidates;
 }
 
-export async function getSeriesDetails(tmdbId) {
+export async function getSeriesDetails(tmdbId, options) {
     validateTmdbId(tmdbId);
 
     const data = await tmdbGet(
-        `tv/${tmdbId}`
+        `tv/${tmdbId}`, {}, options
     );
 
     if (
@@ -172,13 +173,14 @@ export async function getSeriesDetails(tmdbId) {
 
 export async function getSeasonDetails(
     tmdbId,
-    seasonNumber
+    seasonNumber,
+    options
 ) {
     validateTmdbId(tmdbId);
     validateSeasonNumber(seasonNumber);
 
     const data = await tmdbGet(
-        `tv/${tmdbId}/season/${seasonNumber}`
+        `tv/${tmdbId}/season/${seasonNumber}`, {}, options
     );
 
     if (

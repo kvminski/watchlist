@@ -10,13 +10,13 @@ const imdbId = 'tt0903747';
 const detailsUrl = `/api/series/${imdbId}`;
 const seasonsUrl = `${detailsUrl}/seasons`;
 const episodesUrl = `${seasonsUrl}/1`;
-const rankingUrl = '/api/rankings/longRunning?limit=50&offset=100';
+const rankingUrl = '/api/rankings/longRunningSeries?limit=50&offset=100';
 const seriesUrl = `/series/${imdbId}`;
 
 const series = {
     id: '1',
     imdbId,
-    primaryTitle: 'Breaking Bad',
+    primaryTitle: 'Breaking____Bad',
     originalTitle: 'Breaking Bad',
     titleType: 'tvSeries',
     startYear: 2008,
@@ -35,7 +35,7 @@ const series = {
     },
     artwork: {
         poster: { url: '/artwork/tmdb/series-poster.jpg', width: 200, height: 300 },
-        backdrop: null,
+        backdrop: { url: '/artwork/tmdb/series-backdrop.jpg', width: 780, height: 439 },
     },
 };
 
@@ -90,7 +90,7 @@ describe('Watchlist API integration at the fetch boundary', () => {
     it('loads rankings, series, seasons and episodes through the real frontend API client', async () => {
         const user = userEvent.setup();
         const ranking = createRankingResponse({
-            ranking: 'longRunning',
+            ranking: 'longRunningSeries',
             offset: 100,
             totalCount: 123,
             items: [createRankingItem({ rank: 101 })],
@@ -101,13 +101,16 @@ describe('Watchlist API integration at the fetch boundary', () => {
             [seasonsUrl]: [Response.json(seasons)],
             [episodesUrl]: [Response.json(episodes)],
         });
-        renderAt('/?ranking=longRunning&page=3');
+        renderAt('/?ranking=longRunningSeries&page=3');
 
         await user.click(await screen.findByRole('link', { name: 'Breaking Bad' }));
         expect(await screen.findByRole('heading', { name: 'Breaking Bad', level: 1 })).toBeVisible();
         const ratings = within(screen.getByRole('region', { name: 'Ratings' }));
-        expect(ratings.getByText('9.5 / 10')).toBeVisible();
+        expect(ratings.queryByText('9.5 / 10')).not.toBeInTheDocument();
         expect(ratings.getByText('8.8 / 10')).toBeVisible();
+        const backdrop = document.querySelector('.series-details-backdrop');
+        expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+        expect(backdrop.querySelector('img')).toHaveAttribute('src', '/artwork/tmdb/series-backdrop.jpg');
 
         const seasonToggle = await screen.findByRole('button', { name: 'Show episodes for season 1' });
         expect(requestUrls(fetch)).toEqual([rankingUrl, detailsUrl, seasonsUrl]);

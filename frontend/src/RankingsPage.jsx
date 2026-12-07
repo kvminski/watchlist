@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import PageHeader from './components/layout/PageHeader.jsx';
 import RankingList from './components/rankings/RankingList.jsx';
@@ -10,22 +10,26 @@ import LoadingState from './components/feedback/LoadingState.jsx';
 import ErrorState from './components/feedback/ErrorState.jsx';
 import EmptyState from './components/feedback/EmptyState.jsx';
 
+import { getTmdbRanking, tmdbPreview } from './api/tmdb.js';
 import { getRanking } from './api/rankings.js';
 
 import {
     DEFAULT_RANKING,
-    RANKING_CATEGORIES,
+    getActiveRanking,
     RANKING_PAGE_SIZE,
 } from './config/rankings.js';
 
 function RankingsPage() {
     const heading = useRef(null);
+    const { pathname } = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
-    const rankingValues = searchParams.getAll('ranking');
     const pageValues = searchParams.getAll('page');
-    const rankingId = rankingValues.length === 1 ? rankingValues[0] : DEFAULT_RANKING;
-    const activeCategory = RANKING_CATEGORIES.find((category) => category.id === rankingId)
-        ?? RANKING_CATEGORIES.find((category) => category.id === DEFAULT_RANKING);
+    const activeCategory = getActiveRanking(searchParams);
+    const categoryTitle = activeCategory.title;
+    const namedCategory = searchParams.getAll('ranking').length === 1 && searchParams.get('ranking') === activeCategory.id;
+    const rankingTitle = namedCategory
+        ? `${categoryTitle}${/Poland|Series|Dramas|Miniseries|Ranking/i.test(categoryTitle) ? '' : ' TV Series'}`
+        : 'TV Series Rankings';
     const [pageValue = '1'] = pageValues;
     const requestedPage = Number(pageValue);
     const page = pageValues.length <= 1
@@ -40,7 +44,7 @@ function RankingsPage() {
         params.delete('ranking');
         params.delete('page');
 
-        if (nextRanking !== DEFAULT_RANKING) {
+        if (nextRanking !== DEFAULT_RANKING || pathname === '/') {
             params.set('ranking', nextRanking);
         }
 
@@ -66,8 +70,8 @@ function RankingsPage() {
         <>
             <PageHeader
                 headingRef={heading}
-                section="Explore"
                 title="TV Series Rankings"
+                documentTitle={`${rankingTitle} | Watchlist.pl`}
                 description="Discover the highest-ranked television series."
             />
 
@@ -128,7 +132,7 @@ function RankingResults({ activeCategory, page, onPageChange }) {
 
         async function loadRanking() {
             try {
-                const data = await getRanking(activeCategory.id, {
+                const data = await (tmdbPreview ? getTmdbRanking : getRanking)(activeCategory.id, {
                     limit: RANKING_PAGE_SIZE,
                     offset: (page - 1) * RANKING_PAGE_SIZE,
                     signal: controller.signal,
@@ -162,7 +166,10 @@ function RankingResults({ activeCategory, page, onPageChange }) {
             ) : ranking === null ? (
                 <LoadingState />
             ) : ranking.totalCount === 0 ? (
-                <EmptyState />
+                <EmptyState description={ranking.year
+                    ? `No TV series found for calendar year ${ranking.year}.`
+                    : undefined}
+                />
             ) : ranking.items.length === 0 ? (
                 <EmptyState
                     title="Page unavailable"
@@ -175,6 +182,7 @@ function RankingResults({ activeCategory, page, onPageChange }) {
                     <div className="ranking-heading">
                         <h2 id="ranking-heading">
                             {activeCategory.title}
+                            {ranking.year && ` · ${ranking.year}`}
                         </h2>
 
                         <span className="ranking-count">
@@ -183,7 +191,10 @@ function RankingResults({ activeCategory, page, onPageChange }) {
                         </span>
                     </div>
 
-                    <RankingList items={ranking.items} />
+                    <RankingList
+                        items={ranking.items}
+                        preferOriginalTitle={activeCategory.id === 'bestOfPoland'}
+                    />
 
                     <RankingPagination
                         page={page}

@@ -1,72 +1,71 @@
 import express from 'express';
 
 import pool from '../db.js';
-import rankingsRouter from './routes/rankings.js';
-import artworkRouter from "./routes/artwork.js";
+import { requestSecurity } from './middleware/request-security.js';
+import { logServiceError } from './logging.js';
+import createTmdbRouter from './routes/tmdb.js';
 
 import {
     notFoundHandler,
     errorHandler,
 } from './middleware/error-handler.js';
 
-import seriesRouter from "./routes/series.js";
+export function createApp({ snapshotPath, security } = {}) {
+    const app = express();
 
-const app = express();
+    app.disable('x-powered-by');
 
-app.disable('x-powered-by');
+    app.set('trust proxy', false);
+    app.use(requestSecurity(security));
 
-app.use((req, res, next) => {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    next();
-});
+    app.use("/api", (req, res, next) => {
+        const isHealth =
+            req.path === "/health" ||
+            req.path.startsWith("/health/");
 
-app.use("/api", (req, res, next) => {
-    const isHealth =
-        req.path === "/health" ||
-        req.path.startsWith("/health/");
+        res.setHeader(
+            "Cache-Control",
+            isHealth ? "no-store" : "no-cache"
+        );
 
-    res.setHeader(
-        "Cache-Control",
-        isHealth ? "no-store" : "no-cache"
-    );
-
-    next();
-});
-
-
-app.get('/api/health', (req, res) => {
-    res.status(200).json({
-        status: 'ok',
-        service: 'watchlist-api',
+        next();
     });
-});
 
-app.get('/api/health/db', async (req, res) => {
-    try {
-        await pool.query('SELECT 1;');
 
+    app.get('/api/health', (req, res) => {
         res.status(200).json({
             status: 'ok',
-            database: 'connected',
+            service: 'watchlist-api',
         });
+    });
 
-    } catch (error) {
-        console.error('Database health check failed:', error);
+    app.get('/api/health/db', async (req, res) => {
+        try {
+            await pool.query('SELECT 1;');
 
-        res.status(503).json({
-            status: 'error',
-            database: 'unavailable',
-        });
-    }
-});
+            res.status(200).json({
+                status: 'ok',
+                database: 'connected',
+            });
 
-app.use('/api/rankings', rankingsRouter);
+        } catch (error) {
+            logServiceError('Database health check failed:', error);
 
-app.use("/artwork", artworkRouter);
+            res.status(503).json({
+                status: 'error',
+                database: 'unavailable',
+            });
+        }
+    });
 
-app.use("/api/series", seriesRouter);
+    app.use('/api/tmdb', createTmdbRouter({ snapshotPath }));
 
-app.use(notFoundHandler);
-app.use(errorHandler);
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+    app.use((error, _req, res, _next) => {
+        logServiceError('API response interrupted:', error);
+        res.destroy();
+    });
 
-export default app;
+    return app;
+}

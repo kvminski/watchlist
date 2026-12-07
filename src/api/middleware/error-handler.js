@@ -1,3 +1,4 @@
+import { logServiceError } from '../logging.js';
 import { ApiError } from '../errors.js';
 
 const DATABASE_UNAVAILABLE_CODES = new Set([
@@ -13,6 +14,8 @@ const DATABASE_UNAVAILABLE_CODES = new Set([
     '08001',
     '08003',
     '08006',
+    '53300',
+    '57014',
 ]);
 
 export function notFoundHandler(req, res, next) {
@@ -59,7 +62,7 @@ export function errorHandler(error, req, res, next) {
 
     if (
         error.status === 416 &&
-        req.originalUrl.startsWith('/artwork/')
+        (req.originalUrl.startsWith('/artwork/') || req.originalUrl.startsWith('/api/tmdb/artwork/'))
     ) {
         return res.status(416).json({
             error: {
@@ -70,7 +73,7 @@ export function errorHandler(error, req, res, next) {
     }
 
     if (DATABASE_UNAVAILABLE_CODES.has(error.code)) {
-        console.error('Database unavailable:', error);
+        logServiceError('Database unavailable:', error);
 
         return res.status(503).json({
             error: {
@@ -80,7 +83,7 @@ export function errorHandler(error, req, res, next) {
         });
     }
 
-    console.error('Unhandled API error:', error);
+    logServiceError('Unhandled API error:', error);
 
     return res.status(500).json({
         error: {

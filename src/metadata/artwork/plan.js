@@ -97,15 +97,6 @@ function validateArtworkRecord(record) {
             }
             break;
 
-        case ARTWORK_TYPES.EPISODE_STILL:
-            if (
-                !isPositiveInteger(record.seasonNumber) ||
-                !Number.isSafeInteger(record.episodeNumber) ||
-                record.episodeNumber < 0
-            ) {
-                throw new Error("Invalid episode artwork identity.");
-            }
-            break;
     }
 }
 

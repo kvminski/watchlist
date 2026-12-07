@@ -101,46 +101,6 @@ export function selectFirstRegularSeason(seasons) {
         .sort((a, b) => a.seasonNumber - b.seasonNumber)[0] ?? null;
 }
 
-export function selectSampleEpisodes(episodes) {
-    if (!Array.isArray(episodes)) {
-        throw new TypeError("Episodes must be an array.");
-    }
-
-    const episodeNumbers = new Set();
-
-    for (const episode of episodes) {
-        if (
-            !episode ||
-            !Number.isSafeInteger(episode.episodeNumber) ||
-            episode.episodeNumber < 0
-        ) {
-            throw new TypeError("Invalid episode number.");
-        }
-
-        if (episodeNumbers.has(episode.episodeNumber)) {
-            throw new Error("Duplicate episode number.");
-        }
-
-        episodeNumbers.add(episode.episodeNumber);
-    }
-
-    const ordered = [...episodes].sort(
-        (a, b) => a.episodeNumber - b.episodeNumber
-    );
-
-    if (ordered.length === 0) {
-        return [];
-    }
-
-    const indexes = new Set([
-        0,
-        Math.floor((ordered.length - 1) / 2),
-        ordered.length - 1,
-    ]);
-
-    return [...indexes].map(index => ordered[index]);
-}
-
 function validateSeriesDetails(details, source, providerName) {
     if (
         !details ||
@@ -345,7 +305,7 @@ export async function collectArtworkSample(
             provider.name
         );
 
-        const { season, episodes } = seasonDetails;
+        const { season } = seasonDetails;
 
         statistics.collectedSeasons += 1;
 
@@ -357,20 +317,7 @@ export async function collectArtworkSample(
             season.seasonNumber
         );
 
-        const selectedEpisodes = selectSampleEpisodes(episodes);
 
-        statistics.selectedEpisodes += selectedEpisodes.length;
-
-        for (const episode of selectedEpisodes) {
-            addArtwork(
-                source,
-                ARTWORK_TYPES.EPISODE_STILL,
-                episode.stillPath,
-                episode.providerId,
-                episode.seasonNumber,
-                episode.episodeNumber
-            );
-        }
     }
 
     return {

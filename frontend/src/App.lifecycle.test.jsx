@@ -19,6 +19,10 @@ import {
 
 import App from './App.jsx';
 
+function RankingsRouter({ children }) {
+    return <MemoryRouter initialEntries={['/rankings']}>{children}</MemoryRouter>;
+}
+
 import { getRanking } from './api/rankings.js';
 
 import {
@@ -48,7 +52,7 @@ function createDeferredPromise() {
 
 function mockRankingResponse(overrides = {}) {
     return createRankingResponse({
-        ranking: 'overall',
+        ranking: 'allTimeBest',
         totalCount: 123,
         offset: 0,
 
@@ -107,7 +111,7 @@ async function renderLoadedApp() {
         mockRankingResponse(),
     );
 
-    const result = render(<App />, { wrapper: MemoryRouter });
+    const result = render(<App />, { wrapper: RankingsRouter });
 
     await screen.findByRole('list', {
         name: 'TV series ranking',
@@ -123,7 +127,7 @@ async function renderFailedApp(
         new Error(message),
     );
 
-    const result = render(<App />, { wrapper: MemoryRouter });
+    const result = render(<App />, { wrapper: RankingsRouter });
 
     await screen.findByRole('alert');
 
@@ -173,7 +177,7 @@ describe('App lifecycle integration', () => {
             deferred.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             getLoadingState(),
@@ -213,7 +217,7 @@ describe('App lifecycle integration', () => {
 
         expect(getRanking).toHaveBeenCalledTimes(2);
 
-        expectRankingRequest('overall', 0);
+        expectRankingRequest('allTimeBest', 0);
     });
 
     it('APP-23: displays a loading state during retry', async () => {
@@ -317,17 +321,17 @@ describe('App lifecycle integration', () => {
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'miniseries',
+                ranking: 'bestMiniseries',
             }),
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         expect(
             await screen.findByRole('heading', {
-                name: 'Miniseries Ranking',
+                name: 'Best Miniseries',
                 level: 2,
             }),
         ).toBeInTheDocument();
@@ -336,7 +340,7 @@ describe('App lifecycle integration', () => {
             screen.queryByRole('alert'),
         ).not.toBeInTheDocument();
 
-        expectRankingRequest('miniseries', 0);
+        expectRankingRequest('bestMiniseries', 0);
     });
 
     it('APP-27: displays an empty state when the ranking has no results', async () => {
@@ -347,7 +351,7 @@ describe('App lifecycle integration', () => {
             }),
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(
             await screen.findByRole('heading', {
@@ -378,7 +382,7 @@ describe('App lifecycle integration', () => {
             }),
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         await screen.findByRole('heading', {
             name: 'No results',
@@ -470,7 +474,7 @@ describe('App lifecycle integration', () => {
             await screen.findByText('Page 1 / 1'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('overall', 0);
+        expectRankingRequest('allTimeBest', 0);
 
         expect(getRanking).toHaveBeenCalledTimes(3);
 
@@ -484,7 +488,7 @@ describe('App lifecycle integration', () => {
     it('retries an unavailable first page without offering a no-op navigation action', async () => {
         const user = userEvent.setup();
         getRanking.mockResolvedValueOnce(mockRankingResponse({ totalCount: 50, items: [] }));
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         expect(await screen.findByRole('heading', { name: 'Page unavailable' })).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Back to first page' })).not.toBeInTheDocument();
@@ -493,7 +497,7 @@ describe('App lifecycle integration', () => {
         await user.click(getButton('Try again'));
 
         expect(await screen.findByText('Page 1 / 1')).toBeVisible();
-        expectRankingRequest('overall', 0);
+        expectRankingRequest('allTimeBest', 0);
         expect(getRanking).toHaveBeenCalledTimes(2);
     });
 
@@ -504,16 +508,16 @@ describe('App lifecycle integration', () => {
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'miniseries',
+                ranking: 'bestMiniseries',
             }),
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         await screen.findByRole('heading', {
-            name: 'Miniseries Ranking',
+            name: 'Best Miniseries',
         });
 
         getRanking.mockRejectedValueOnce(
@@ -526,11 +530,11 @@ describe('App lifecycle integration', () => {
 
         await screen.findByRole('alert');
 
-        expectRankingRequest('miniseries', 50);
+        expectRankingRequest('bestMiniseries', 50);
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'miniseries',
+                ranking: 'bestMiniseries',
                 offset: 50,
 
                 items: [
@@ -550,7 +554,7 @@ describe('App lifecycle integration', () => {
             await screen.findByText('Page 2 / 3'),
         ).toBeInTheDocument();
 
-        expectRankingRequest('miniseries', 50);
+        expectRankingRequest('bestMiniseries', 50);
 
         expect(
             screen.getByText('#51'),
@@ -567,7 +571,7 @@ describe('App lifecycle integration', () => {
             deferred.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         const previousSignal =
             getRanking.mock.calls[0][1].signal;
@@ -576,16 +580,16 @@ describe('App lifecycle integration', () => {
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'miniseries',
+                ranking: 'bestMiniseries',
             }),
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         await screen.findByRole('heading', {
-            name: 'Miniseries Ranking',
+            name: 'Best Miniseries',
         });
 
         const currentSignal =
@@ -629,7 +633,7 @@ describe('App lifecycle integration', () => {
         expect(previousSignal.aborted).toBe(true);
         expect(currentSignal.aborted).toBe(false);
 
-        expectRankingRequest('overall', 50);
+        expectRankingRequest('allTimeBest', 50);
     });
 
     it('APP-34: aborts a pending request when the application unmounts', async () => {
@@ -639,7 +643,7 @@ describe('App lifecycle integration', () => {
             deferred.promise,
         );
 
-        const { unmount } = render(<App />, { wrapper: MemoryRouter });
+        const { unmount } = render(<App />, { wrapper: RankingsRouter });
 
         const signal =
             getRanking.mock.calls[0][1].signal;
@@ -665,11 +669,11 @@ describe('App lifecycle integration', () => {
             previousRequest.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'miniseries',
+                ranking: 'bestMiniseries',
 
                 items: [
                     createRankingItem({
@@ -681,7 +685,7 @@ describe('App lifecycle integration', () => {
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         expect(
@@ -713,7 +717,7 @@ describe('App lifecycle integration', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: 'Miniseries Ranking',
+                name: 'Best Miniseries',
             }),
         ).toBeInTheDocument();
     });
@@ -726,20 +730,20 @@ describe('App lifecycle integration', () => {
             previousRequest.promise,
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         getRanking.mockResolvedValueOnce(
             mockRankingResponse({
-                ranking: 'popular',
+                ranking: 'koreanDramas',
             }),
         );
 
         await user.click(
-            getButton('Most Popular'),
+            getButton('Korean Dramas'),
         );
 
         await screen.findByRole('heading', {
-            name: 'Most Popular Series',
+            name: 'Korean Dramas',
         });
 
         await act(async () => {
@@ -754,7 +758,7 @@ describe('App lifecycle integration', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: 'Most Popular Series',
+                name: 'Korean Dramas',
             }),
         ).toBeInTheDocument();
 
@@ -785,7 +789,7 @@ describe('App lifecycle integration', () => {
             },
         );
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         const currentRequest = createDeferredPromise();
 
@@ -794,7 +798,7 @@ describe('App lifecycle integration', () => {
         );
 
         await user.click(
-            getButton('TV Series'),
+            getButton('New Releases'),
         );
 
         expect(
@@ -808,14 +812,14 @@ describe('App lifecycle integration', () => {
         await act(async () => {
             currentRequest.resolve(
                 mockRankingResponse({
-                    ranking: 'series',
+                    ranking: 'newReleases',
                 }),
             );
         });
 
         expect(
             screen.getByRole('heading', {
-                name: 'TV Series Ranking',
+                name: 'New Releases',
             }),
         ).toBeInTheDocument();
 
@@ -836,19 +840,19 @@ describe('App lifecycle integration', () => {
             .mockReturnValueOnce(secondRequest.promise)
             .mockReturnValueOnce(thirdRequest.promise);
 
-        render(<App />, { wrapper: MemoryRouter });
+        render(<App />, { wrapper: RankingsRouter });
 
         await user.click(
-            getButton('TV Series'),
+            getButton('New Releases'),
         );
 
         await user.click(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         );
 
         expect(getRanking).toHaveBeenCalledTimes(3);
 
-        expectRankingRequest('miniseries', 0);
+        expectRankingRequest('bestMiniseries', 0);
 
         const firstSignal =
             getRanking.mock.calls[0][1].signal;
@@ -866,7 +870,7 @@ describe('App lifecycle integration', () => {
         await act(async () => {
             thirdRequest.resolve(
                 mockRankingResponse({
-                    ranking: 'miniseries',
+                    ranking: 'bestMiniseries',
 
                     items: [
                         createRankingItem({
@@ -881,7 +885,7 @@ describe('App lifecycle integration', () => {
         await act(async () => {
             secondRequest.resolve(
                 mockRankingResponse({
-                    ranking: 'series',
+                    ranking: 'newReleases',
 
                     items: [
                         createRankingItem({
@@ -922,12 +926,12 @@ describe('App lifecycle integration', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: 'Miniseries Ranking',
+                name: 'Best Miniseries',
             }),
         ).toBeInTheDocument();
 
         expect(
-            getButton('Miniseries'),
+            getButton('Best Miniseries'),
         ).toHaveAttribute('aria-pressed', 'true');
 
         expect(

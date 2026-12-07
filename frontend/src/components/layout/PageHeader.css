@@ -16,6 +16,8 @@
 }
 
 .page-header-title {
+    align-self: flex-start;
+    max-inline-size: 100%;
     margin: 0;
 
     font-size: clamp(28px, 4vw, 40px);
@@ -23,6 +25,31 @@
     line-height: 1.2;
     letter-spacing: -0.035em;
     overflow-wrap: anywhere;
+}
+
+.page-header-title[data-accent] {
+    position: relative;
+    padding-inline-start: calc(3px + var(--space-3));
+}
+
+.page-header-title[data-accent]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.1em;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    block-size: 1em;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent);
+}
+
+.page-header-title:focus {
+    outline: none;
+}
+
+.page-header-title:focus-visible {
+    text-decoration: underline var(--color-accent);
+    text-underline-offset: 0.18em;
 }
 
 .page-header-description {

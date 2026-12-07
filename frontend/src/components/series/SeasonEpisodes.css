@@ -3,6 +3,9 @@
 }
 
 .season-episodes-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     min-height: 44px;
     padding-inline: var(--space-4);
     color: var(--color-accent);
@@ -16,13 +19,24 @@
     background-color: var(--color-surface-hover);
 }
 
+.season-episodes-toggle:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.season-episodes-chevron {
+    width: 16px;
+    height: 16px;
+}
+
+.season-episodes-toggle[aria-expanded="true"] .season-episodes-chevron {
+    transform: rotate(180deg);
+}
+
 .season-episodes > div:not([hidden]) {
-    margin-top: var(--space-3);
+    margin-top: var(--space-4);
 }
 
 .episode-list {
-    display: grid;
-    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -30,11 +44,36 @@
 
 .episode-row {
     display: grid;
-    grid-template-columns: minmax(0, 144px) minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: start;
-    padding-top: var(--space-3);
+    grid-template-columns: 3.5rem minmax(0, 1fr) 7rem;
+    grid-template-areas:
+        "number content rating"
+        "number synopsis rating";
+    column-gap: var(--space-6);
+    padding-block: 20px;
     border-top: 1px solid var(--color-border);
+}
+
+.episode-number {
+    grid-area: number;
+    place-self: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+    color: var(--color-accent);
+    font-size: 1.5rem;
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+.episode-loading {
+    color: var(--color-text-muted);
+}
+
+.episode-content {
+    grid-area: content;
+    overflow-wrap: anywhere;
+    display: grid;
+    gap: var(--space-1);
 }
 
 .episode-content h4,
@@ -42,16 +81,113 @@
     margin: 0;
 }
 
-.episode-overview {
-    margin-top: var(--space-2);
+.episode-content h4 {
+    font-size: 1.125rem;
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
 }
 
-@media (max-width: 480px) {
+.episode-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+.episode-facts li + li {
+    position: relative;
+    padding-inline-start: 10px;
+}
+
+.episode-facts li + li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateY(-50%);
+}
+
+.episode-rating {
+    grid-area: rating;
+    place-self: center;
+    text-align: center;
+}
+
+.episode-rating .tmdb-rating {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    font-size: 1.375rem;
+}
+
+.episode-rating .tmdb-rating-value {
+    font-weight: var(--font-weight-bold);
+}
+
+.episode-rating .tmdb-rating-source {
+    font-size: 0.875rem;
+    grid-column: 1 / -1;
+}
+
+.episode-rating .tmdb-rating-value:first-child {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+}
+
+.episode-votes {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.episode-overview {
+    grid-area: synopsis;
+    margin-top: var(--space-2);
+    overflow-wrap: anywhere;
+    color: var(--season-copy-color, #bfbfbf);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+@media (max-width: 760px) {
     .episode-row {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: 2.75rem minmax(0, 1fr) 6rem;
+        column-gap: var(--space-3);
+        padding-block: var(--space-4);
     }
 
-    .episode-row > .artwork {
-        max-width: 144px;
+    .episode-number,
+    .episode-rating .tmdb-rating {
+        font-size: 1.25rem;
+    }
+}
+
+@media (max-width: 540px) {
+    .episode-row {
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        grid-template-areas:
+            "number content"
+            ". rating"
+            ". synopsis";
+    }
+
+    .episode-number {
+        align-self: start;
+    }
+
+    .episode-rating {
+        place-self: start;
+        margin-top: var(--space-2);
     }
 }

@@ -157,18 +157,17 @@ describe('RankingItem', () => {
         ).toBeInTheDocument();
     });
 
-    it('ITEM-14: formats the IMDb rating to one decimal place', () => {
-        renderRankingItem({
-            average_rating: 9,
-        });
+    it('ITEM-14: hides the IMDb rating and cleans up underscore-separated titles', () => {
+        renderRankingItem({ average_rating: 9, primary_title: 'Breaking____Bad' });
 
-        expect(
-            screen.getByText('9.0'),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Breaking Bad' })).toBeVisible();
+        expect(screen.queryByText('9.0')).not.toBeInTheDocument();
+        expect(screen.queryByText('IMDb')).not.toBeInTheDocument();
+    });
 
-        expect(
-            screen.getByText('IMDb'),
-        ).toBeInTheDocument();
+    it('uses a readable fallback for a title made only of underscores', () => {
+        renderRankingItem({ primary_title: '____' });
+        expect(screen.getByRole('link', { name: 'Untitled series' })).toBeVisible();
     });
 
     it('ITEM-15: formats the ranking score to two decimal places', () => {
@@ -181,7 +180,7 @@ describe('RankingItem', () => {
         ).toBeInTheDocument();
 
         expect(
-            screen.getByText('Score'),
+            screen.getByText('Watchlist Score'),
         ).toBeInTheDocument();
     });
 
@@ -262,6 +261,19 @@ describe('RankingItem artwork and metadata', () => {
         ).toBeInTheDocument();
     });
 
+    it('shows origin countries next to the years using the ranking metadata', () => {
+        renderRankingItem({ metadata: { originCountries: ['KR', 'JP', 'kr'], productionCountries: ['US'] } });
+
+        expect(screen.getByText('South Korea, Japan')).toBeVisible();
+        expect(screen.queryByText('United States')).not.toBeInTheDocument();
+    });
+
+    it('omits unavailable countries without leaving a separator after the years', () => {
+        const { container } = renderRankingItem({ metadata: { originCountries: ['QQ'] } });
+
+        expect(container.querySelector('.ranking-item-years')).toHaveTextContent(/^2008 – 2013$/);
+    });
+
     it('ITEM-24: displays the TMDB rating', () => {
         renderRankingItem({
             metadata: {
@@ -280,6 +292,7 @@ describe('RankingItem artwork and metadata', () => {
         expect(
             screen.getByText('TMDB'),
         ).toBeInTheDocument();
+        expect(screen.getByText('TMDB').closest('.tmdb-rating')).toHaveTextContent('★8.9 TMDB');
     });
 
     it('ITEM-25: handles missing metadata', () => {

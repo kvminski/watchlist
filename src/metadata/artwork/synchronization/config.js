@@ -2,6 +2,11 @@
 import { resolve } from "node:path";
 
 import { loadMetadataConfig } from "../../config.js";
+import {
+    TARGETED_REQUEST_DELAY_MS,
+    validateRequestLimit,
+    validateSynchronizationIds,
+} from "../../synchronization/config.js";
 
 import {
     ARTWORK_CONFIG,
@@ -19,7 +24,9 @@ export const ARTWORK_SYNC_LIMITS = Object.freeze({
 export function createArtworkSyncConfig(
     {
         provider = "tmdb",
-        limit = ARTWORK_SYNC_LIMITS.pilotSize,
+        imdbIds,
+        maxRequests,
+        limit = imdbIds?.length ?? ARTWORK_SYNC_LIMITS.pilotSize,
         types = Object.values(ARTWORK_TYPES),
         dryRun = true,
         confirmed = false,
@@ -28,6 +35,7 @@ export function createArtworkSyncConfig(
     env = process.env
 ) {
     const metadata = loadMetadataConfig(env);
+    validateRequestLimit(maxRequests, imdbIds, ARTWORK_SYNC_LIMITS.maxRequests);
 
     if (provider !== ARTWORK_CONFIG.provider) {
         throw new Error("Unsupported artwork provider");
@@ -74,6 +82,7 @@ export function createArtworkSyncConfig(
         ...metadata,
         provider,
         limit,
+        imdbIds: validateSynchronizationIds(imdbIds, limit),
         types: Object.freeze([...types]),
         dryRun,
         confirmed,
@@ -81,11 +90,12 @@ export function createArtworkSyncConfig(
 
         storageDir: resolve(metadata.artworkStorageDir),
 
-        requestDelayMs: ARTWORK_CONFIG.requestDelayMs,
+        requestDelayMs: imdbIds === undefined ? ARTWORK_CONFIG.requestDelayMs : TARGETED_REQUEST_DELAY_MS,
         timeoutMs: ARTWORK_CONFIG.timeoutMs,
         maxImageBytes: ARTWORK_CONFIG.maxImageBytes,
 
-        maxRequests: ARTWORK_SYNC_LIMITS.maxRequests,
+        maxRequests: maxRequests ?? ARTWORK_SYNC_LIMITS.maxRequests,
+        ...(maxRequests === undefined ? {} : { maxRetries: 0 }),
         maxTotalBytes: ARTWORK_SYNC_LIMITS.maxTotalBytes,
         minFreeDiskBytes: ARTWORK_SYNC_LIMITS.minFreeDiskBytes,
 

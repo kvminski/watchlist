@@ -14,8 +14,7 @@
     aspect-ratio: 2 / 3;
 }
 
-.artwork--backdrop,
-.artwork--still {
+.artwork--backdrop {
     aspect-ratio: 16 / 9;
 }
 

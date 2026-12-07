@@ -1,0 +1,194 @@
+.site-header-slot {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 80px;
+    pointer-events: none;
+}
+
+.site-header {
+    position: relative;
+    height: 80px;
+    pointer-events: auto;
+    background-color: var(--color-sidebar);
+    border-bottom: 1px solid var(--color-border);
+    transition: height var(--transition-fast);
+}
+
+.site-header[data-compact="true"] {
+    height: 56px;
+}
+
+.site-header-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    height: 100%;
+    max-width: calc(var(--content-max-width) + 2 * var(--app-gutter));
+    margin-inline: auto;
+    padding-inline: var(--app-gutter);
+}
+
+.site-header-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.header-navigation-links {
+    --header-navigation-gap: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--header-navigation-gap);
+}
+
+.header-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-muted);
+    border: 0;
+    border-radius: var(--radius-small);
+    background-color: transparent;
+    text-decoration: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+}
+
+.header-link:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-hover);
+}
+
+.header-link[aria-current="page"]:not(.header-ranking-links .header-link),
+.header-link[data-active="true"],
+.header-link[aria-expanded="true"] {
+    color: var(--color-accent);
+}
+
+.header-github-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.header-rankings {
+    position: relative;
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+    .header-rankings[data-expanded="true"]::after {
+        content: "";
+        position: absolute;
+        inset: 100% 0 auto;
+        height: var(--space-2);
+    }
+}
+
+.header-chevron {
+    width: 7px;
+    height: 7px;
+    border-bottom: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.header-ranking-links {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    width: max-content;
+    min-width: 200px;
+    max-height: calc(100dvh - 92px);
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-2);
+    list-style: none;
+    background-color: var(--color-sidebar);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 24%);
+}
+
+.header-ranking-links .header-link {
+    display: flex;
+    text-decoration: none;
+}
+
+.header-ranking-links .header-link:hover,
+.header-ranking-links .header-link:active,
+.header-ranking-links .header-link[aria-current="page"] {
+    color: var(--color-accent);
+    background-color: var(--color-surface-hover);
+}
+
+.header-mobile-toggle,
+.header-mobile-label {
+    display: none;
+}
+
+.header-menu-icon {
+    width: 18px;
+    height: 14px;
+    border-block: 2px solid currentColor;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+@media (max-width: 768px) {
+    .header-mobile-toggle {
+        display: inline-flex;
+        justify-content: center;
+        min-width: 44px;
+    }
+
+    .header-navigation-links {
+        display: none;
+        position: absolute;
+        inset: 100% var(--app-gutter) auto;
+        max-height: calc(100dvh - 92px);
+        overflow: auto;
+        align-items: stretch;
+        padding: var(--space-2);
+        background-color: var(--color-sidebar);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+        box-shadow: 0 12px 24px rgb(0 0 0 / 24%);
+    }
+
+    .header-navigation-links[data-mobile-open="true"] {
+        display: grid;
+    }
+
+    .header-rankings-toggle {
+        display: none;
+    }
+
+    .header-mobile-label {
+        display: block;
+        padding: var(--space-2) var(--space-3) 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+        text-transform: uppercase;
+    }
+
+    .header-ranking-links {
+        position: static;
+        width: auto;
+        min-width: 0;
+        max-height: none;
+        padding-block: var(--space-1);
+        border: 0;
+        box-shadow: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-header {
+        transition: none;
+    }
+}

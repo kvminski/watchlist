@@ -4,12 +4,14 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
-import app from '../app.js';
+import { createLegacyTestApp } from './legacy-app.js';
 import pool from '../../db.js';
 
 import {
     RANKING_ALGORITHM_VERSION,
 } from '../../ranking/config.js';
+
+const app = await createLegacyTestApp();
 
 let server;
 let baseUrl;
@@ -75,11 +77,12 @@ function mockRankingQuery(t, totalCount = 250) {
                 return { rows: [] };
             }
 
-            const [, , , limit, offset] = parameters;
+            const [, , , limit, offset, cap] = parameters;
+            const cappedCount = Math.min(totalCount, cap ?? totalCount);
 
             const count = Math.max(
                 0,
-                Math.min(limit, totalCount - offset),
+                Math.min(limit, cappedCount - offset),
             );
 
             const items = Array.from(
@@ -96,7 +99,7 @@ function mockRankingQuery(t, totalCount = 250) {
                         reference_rating: '6.85',
                         algorithm_version:
                             RANKING_ALGORITHM_VERSION,
-                        total_count: String(totalCount),
+                        total_count: String(cappedCount),
                         items,
                     },
                 ],
@@ -280,6 +283,21 @@ for (const preset of presets) {
         );
     });
 }
+
+test('Long-running Series exposes only the remaining visible ranks at the cap', async (t) => {
+    const query = mockRankingQuery(t, 600);
+
+    const data = await requestRanking('longRunningSeries?limit=50&offset=299');
+
+    assert.equal(data.totalCount, 300);
+    assert.deepEqual(data.items.map(item => item.rank), [300]);
+    assert.deepEqual(query.mock.calls[0].arguments[1], [2000, 5, 'tvSeries', 50, 299, 300]);
+
+    const pastCap = await requestRanking('longRunningSeries?limit=50&offset=300');
+
+    assert.equal(pastCap.totalCount, 300);
+    assert.deepEqual(pastCap.items, []);
+});
 
 test('Ranking preserves large identifiers as strings', async (t) => {
     const item = {

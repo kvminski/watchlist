@@ -149,6 +149,7 @@ export function normalizeSeries(data) {
         provider: 'tmdb',
         providerId,
         name,
+        adult: normalizeBoolean(data.adult),
         originalName: normalizeText(data.original_name),
         overview: normalizeText(data.overview),
         originalLanguage: normalizeText(data.original_language),
@@ -205,6 +206,14 @@ export function normalizeSeries(data) {
 
         posterPath: normalizeText(data.poster_path),
         backdropPath: normalizeText(data.backdrop_path)
+    };
+}
+
+function normalizeOptionalVotes(data) {
+    const numVotes = normalizeNonNegativeInteger(data.vote_count);
+    return {
+        numVotes,
+        averageRating: numVotes === 0 ? null : normalizeRating(data.vote_average),
     };
 }
 
@@ -273,6 +282,7 @@ export function normalizeSeason(
         overview: normalizeText(data.overview),
         airDate: normalizeDate(data.air_date),
         posterPath: normalizeText(data.poster_path),
+        ...normalizeOptionalVotes(data),
         episodeCount
     };
 }
@@ -345,6 +355,6 @@ export function normalizeEpisode(
         runtimeMinutes: normalizePositiveInteger(
             data.runtime
         ),
-        stillPath: normalizeText(data.still_path)
+        ...normalizeOptionalVotes(data)
     };
 }

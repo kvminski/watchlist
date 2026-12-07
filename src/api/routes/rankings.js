@@ -46,6 +46,8 @@ router.get('/', (req, res) => {
             minSeasons: preset.minSeasons,
             titleType: preset.titleType,
             sortBy: preset.sortBy,
+            ...(preset.cap === undefined ? {} : { cap: preset.cap }),
+            ...(preset.calendarRule === undefined ? {} : { calendarRule: preset.calendarRule }),
         }),
     );
 

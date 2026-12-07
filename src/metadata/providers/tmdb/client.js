@@ -1,3 +1,5 @@
+import { getSharedCoordinator } from '../../requests/coordinator.js';
+
 import {
     TMDB_CONFIG,
     getTmdbAccessToken
@@ -8,46 +10,70 @@ import {
     createTmdbHttpError
 } from './errors.js';
 
-export async function tmdbGet(
-    endpoint,
-    params = {}
-) {
-    if (
-        typeof endpoint !== 'string' ||
-        !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(endpoint)
-    ) {
-        throw new TmdbError(
-            'Invalid TMDB endpoint.',
-            {
-                code: 'INVALID_ENDPOINT'
-            }
-        );
-    }
+export function createTmdbClient({
+    coordinator = getSharedCoordinator,
+    getAccessToken = getTmdbAccessToken,
+    fetchImpl = globalThis.fetch,
+} = {}) {
+    const pending = new Map();
 
-    const token = getTmdbAccessToken();
-
-    const url = new URL(
+    return async function tmdbGet(
         endpoint,
-        TMDB_CONFIG.baseUrl
-    );
-
-    url.searchParams.set(
-        'language',
-        TMDB_CONFIG.language
-    );
-
-    for (const [key, value] of Object.entries(params)) {
-        if (value !== undefined && value !== null) {
-            url.searchParams.set(key, String(value));
+        params = {},
+        options = {}
+    ) {
+        if (
+            typeof endpoint !== 'string' ||
+            !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(endpoint)
+        ) {
+            throw new TmdbError(
+                'Invalid TMDB endpoint.',
+                {
+                    code: 'INVALID_ENDPOINT'
+                }
+            );
         }
-    }
 
-    const signal = AbortSignal.timeout(
-        TMDB_CONFIG.timeoutMs
-    );
+        const url = new URL(
+            endpoint,
+            TMDB_CONFIG.baseUrl
+        );
+
+        url.searchParams.set(
+            'language',
+            TMDB_CONFIG.language
+        );
+
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined && value !== null) {
+                url.searchParams.set(key, String(value));
+            }
+        }
+
+        url.searchParams.sort();
+        const key = JSON.stringify([url.href, options.rate, options.maxAttempts]);
+        if (options.signal || options.admissionSignal) return schedule();
+        if (pending.has(key)) return pending.get(key);
+
+        const result = schedule().finally(() => pending.delete(key));
+        pending.set(key, result);
+        return result;
+
+        async function schedule() {
+            const token = getAccessToken();
+            return coordinator().request('api', signal => fetchJson(url, token, signal, fetchImpl), options);
+        }
+    };
+}
+
+export const tmdbGet = createTmdbClient();
+
+async function fetchJson(url, token, cancellation, fetchImpl) {
+    const timeout = AbortSignal.timeout(TMDB_CONFIG.timeoutMs);
+    const signal = cancellation ? AbortSignal.any([timeout, cancellation]) : timeout;
 
     try {
-        const response = await fetch(url, {
+        const response = await fetchImpl(url, {
             method: 'GET',
             headers: {
                 Accept: 'application/json',
@@ -119,6 +145,8 @@ export async function tmdbGet(
 
         return data;
     } catch (error) {
+        cancellation?.throwIfAborted();
+
         if (error instanceof TmdbError) {
             throw error;
         }

@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: watchlist
       POSTGRES_USER: watchlist_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${WATCHLIST_DB_INIT_PASSWORD:-}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

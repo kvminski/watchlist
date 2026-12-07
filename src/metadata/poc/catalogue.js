@@ -5,7 +5,7 @@ import {
     POC_CONFIG
 } from './config.js';
 
-async function loadRanking(ranking, limit, client) {
+async function loadRanking(ranking, limit, client, allowShortRanking) {
     const items = [];
 
     let queryCount = 0;
@@ -31,12 +31,16 @@ async function loadRanking(ranking, limit, client) {
 
         queryCount++;
 
+        const expectedCount = allowShortRanking
+            ? Math.min(requestedLimit, Math.max(0, result.totalCount - offset))
+            : requestedLimit;
+
         if (
             result.ranking !== ranking ||
             result.limit !== requestedLimit ||
             result.offset !== offset ||
             !Array.isArray(result.items) ||
-            result.items.length !== requestedLimit
+            result.items.length !== expectedCount
         ) {
             throw new Error(
                 `Incomplete ranking page: ${ranking}, offset ${offset}.`
@@ -44,6 +48,10 @@ async function loadRanking(ranking, limit, client) {
         }
 
         items.push(...result.items);
+
+        if (allowShortRanking && items.length >= result.totalCount) {
+            break;
+        }
     }
 
     const uniqueIds = new Set();
@@ -79,7 +87,10 @@ async function loadRanking(ranking, limit, client) {
     };
 }
 
-export async function buildCatalogue(client) {
+export async function buildCatalogue(
+    client,
+    { overallLimit = CATALOGUE_LIMITS.overall, additionalLimits = {} } = {}
+) {
     if (
         !client ||
         typeof client.query !== 'function'
@@ -95,14 +106,17 @@ export async function buildCatalogue(client) {
     let queryCount = 0;
     let totalEntries = 0;
 
+    const rankingLimits = { ...CATALOGUE_LIMITS, overall: overallLimit, ...additionalLimits };
+
     for (
         const [ranking, limit]
-        of Object.entries(CATALOGUE_LIMITS)
+        of Object.entries(rankingLimits)
     ) {
         const result = await loadRanking(
             ranking,
             limit,
-            client
+            client,
+            Object.hasOwn(additionalLimits, ranking)
         );
 
         rankings.set(

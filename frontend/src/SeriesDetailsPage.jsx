@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { getTmdbDetails } from './api/tmdb.js';
 import { getSeriesDetails } from './api/series.js';
 import Artwork from './components/artwork/Artwork.jsx';
 import ErrorState from './components/feedback/ErrorState.jsx';
 import LoadingState from './components/feedback/LoadingState.jsx';
+import ArrowIcon from './components/layout/ArrowIcon.jsx';
 import PageHeader from './components/layout/PageHeader.jsx';
 import SeasonCollection from './components/series/SeasonCollection.jsx';
 import SeriesMetadata from './components/series/SeriesMetadata.jsx';
 import SeriesRatings from './components/series/SeriesRatings.jsx';
+import { formatSeriesSummary, formatSeriesTitle, formatYears } from './utils/formatSeries.js';
 
 import './SeriesDetailsPage.css';
 
-function SeriesDetailsPage({ imdbId, rankingSearch }) {
+function SeriesDetailsPage({ imdbId, tmdbId, rankingSearch, rankingPathname = '/rankings', fromHome }) {
     const [series, setSeries] = useState(null);
     const [error, setError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
@@ -28,7 +31,7 @@ function SeriesDetailsPage({ imdbId, rankingSearch }) {
 
         async function loadSeries() {
             try {
-                const details = await getSeriesDetails(imdbId, {
+                const details = await (tmdbId ? getTmdbDetails : getSeriesDetails)(tmdbId ?? imdbId, {
                     signal: controller.signal,
                 });
 
@@ -37,7 +40,7 @@ function SeriesDetailsPage({ imdbId, rankingSearch }) {
                 }
 
                 if (
-                    details?.imdbId !== imdbId
+                    (tmdbId ? details?.tmdbId !== Number(tmdbId) : details?.imdbId !== imdbId)
                     || typeof details.primaryTitle !== 'string'
                     || !details.primaryTitle.trim()
                 ) {
@@ -54,36 +57,51 @@ function SeriesDetailsPage({ imdbId, rankingSearch }) {
 
         loadSeries();
         return () => controller.abort();
-    }, [imdbId, retryCount]);
+    }, [imdbId, tmdbId, retryCount]);
 
+    const title = series && (formatSeriesTitle(series.primaryTitle) || 'Untitled series');
+    const startYear = series?.startYear;
+    const year = Number.isInteger(startYear)
+        ? formatYears(startYear, Number.isInteger(series.endYear) ? series.endYear : startYear) : null;
     const overview = series?.metadata?.overview;
     const synopsis = typeof overview === 'string' ? overview.trim() : '';
 
     return (
         <>
             <Link
-                className="app-route-link series-details-return"
-                to={{ pathname: '/', search: rankingSearch }}
+                className="series-details-return"
+                to={fromHome ? '/' : { pathname: rankingPathname, search: rankingSearch }}
             >
-                Back to rankings
+                <ArrowIcon className="series-details-return-arrow" direction="left" />
+                {fromHome ? 'Back to home' : 'Back to rankings'}
             </Link>
 
             {notFound ? (
-                <PageHeader title="Series Not Found" description="This series is unavailable in the catalogue." />
+                <PageHeader title="Series Not Found" documentTitle="Page Not Found | Watchlist.pl" description="This series is unavailable in the catalogue." />
             ) : series ? (
                 <>
                     <div className="series-details">
+                        {series.artwork?.backdrop?.url && (
+                            <div className="series-details-backdrop" aria-hidden="true">
+                                <Artwork artwork={series.artwork.backdrop} variant="backdrop" />
+                            </div>
+                        )}
                         <Artwork artwork={series.artwork?.poster} priority />
                         <div className="series-details-content">
-                            <PageHeader section="Series Details" title={series.primaryTitle} />
+                            <PageHeader
+                                title={title}
+                                documentTitle={`${title}${year ? ` (${year})` : ''} | Watchlist.pl`}
+                                accent={false}
+                            />
+                            <p className="series-details-summary">{formatSeriesSummary(series)}</p>
+                            <SeriesRatings ratings={series.ratings} unavailable={tmdbId ? 'Not rated' : 'Unavailable'} />
                             <p className="series-details-overview">
                                 {synopsis || 'No synopsis available.'}
                             </p>
                         </div>
                     </div>
-                    <SeriesRatings ratings={series.ratings} />
                     <SeriesMetadata series={series} />
-                    <SeasonCollection imdbId={imdbId} />
+                    <SeasonCollection imdbId={imdbId} tmdbId={tmdbId} />
                 </>
             ) : (
                 <>

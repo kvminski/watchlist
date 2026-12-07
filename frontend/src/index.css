@@ -6,14 +6,14 @@
     color-scheme: dark;
 
     /* Colors */
-    --color-background: #2d2e2e;
-    --color-sidebar: #282929;
-    --color-surface: #383939;
-    --color-surface-hover: #414242;
-    --color-border: #4b4d4d;
+    --color-background: #242424;
+    --color-sidebar: #1c1c1c;
+    --color-surface: #2c2c2c;
+    --color-surface-hover: #343434;
+    --color-border: #383838;
 
-    --color-text: #f2f2f2;
-    --color-text-muted: #bfc0c1;
+    --color-text: #f5f5f5;
+    --color-text-muted: #a3a3a3;
 
     --color-accent: #e0a80d;
     --color-accent-background: #453d28;
@@ -22,7 +22,6 @@
     --color-warning: #f5c518;
     --color-error: #fb7185;
     --color-imdb: #f5c518;
-    --color-tmdb: #90cea1;
 
     /* Spacing */
     --space-1: 4px;
@@ -56,7 +55,6 @@
     --radius-full: 9999px;
 
     /* Layout */
-    --sidebar-width: 240px;
     --content-max-width: 1200px;
 
     /* Transitions */

@@ -2,10 +2,18 @@
 import { buildCatalogue } from "../poc/catalogue.js";
 import { selectSample } from "../poc/sample.js";
 import { prepareSources } from "../poc/sources.js";
+import { RANKING_PRESETS } from "../../ranking/config.js";
 
 import { SYNC_LIMITS } from "./config.js";
 
-export function selectCatalogueTitles(catalogue, limit) {
+const TARGETED_OVERALL_LIMIT = 1000;
+const TARGETED_RANKING_LIMITS = Object.fromEntries(
+    Object.entries(RANKING_PRESETS)
+        .filter(([, preset]) => preset.cap !== undefined)
+        .map(([ranking, preset]) => [ranking, preset.cap])
+);
+
+export function selectCatalogueTitles(catalogue, limit, imdbIds) {
     if (
         !Number.isSafeInteger(limit) ||
         limit < 1 ||
@@ -20,6 +28,22 @@ export function selectCatalogueTitles(catalogue, limit) {
         !(catalogue.rankings instanceof Map)
     ) {
         throw new TypeError("Invalid metadata catalogue");
+    }
+
+    if (imdbIds !== undefined) {
+        const titlesById = new Map(
+            catalogue.titles.map(title => [title.imdb_id, title])
+        );
+
+        return imdbIds.map(imdbId => {
+            const title = titlesById.get(imdbId);
+
+            if (!title) {
+                throw new Error(`IMDb ID outside the synchronization catalogue: ${imdbId}`);
+            }
+
+            return title;
+        });
     }
 
     if (limit >= catalogue.titles.length) {
@@ -84,11 +108,15 @@ export function selectCatalogueTitles(catalogue, limit) {
 }
 
 export async function prepareSyncCatalogue(client, config) {
-    const catalogue = await buildCatalogue(client);
+    const catalogue = await buildCatalogue(client, {
+        overallLimit: config.imdbIds === undefined ? undefined : TARGETED_OVERALL_LIMIT,
+        additionalLimits: config.imdbIds === undefined ? undefined : TARGETED_RANKING_LIMITS,
+    });
 
     const selected = selectCatalogueTitles(
         catalogue,
-        config.limit
+        config.limit,
+        config.imdbIds
     );
 
     const sources = await prepareSources(

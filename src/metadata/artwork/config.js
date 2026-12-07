@@ -3,7 +3,6 @@ export const ARTWORK_TYPES = Object.freeze({
     SERIES_POSTER: "series_poster",
     SERIES_BACKDROP: "series_backdrop",
     SEASON_POSTER: "season_poster",
-    EPISODE_STILL: "episode_still",
 });
 
 export const ARTWORK_SAMPLE = Object.freeze([
@@ -75,18 +74,12 @@ export const ARTWORK_VARIANTS = Object.freeze({
         "w185",
         "w342",
     ]),
-    [ARTWORK_TYPES.EPISODE_STILL]: Object.freeze([
-        "w92",
-        "w185",
-        "w300",
-    ]),
 });
 
 export const DEFAULT_ARTWORK_VARIANTS = Object.freeze({
     [ARTWORK_TYPES.SERIES_POSTER]: "w342",
     [ARTWORK_TYPES.SERIES_BACKDROP]: "w780",
     [ARTWORK_TYPES.SEASON_POSTER]: "w185",
-    [ARTWORK_TYPES.EPISODE_STILL]: "w300",
 });
 
 export const ARTWORK_CONFIG = Object.freeze({
@@ -97,7 +90,7 @@ export const ARTWORK_CONFIG = Object.freeze({
     maxMetadataRequests: 20,
     maxArtworkRequests: 180,
     requestDelayMs: 250,
-    timeoutMs: 15000,
+    timeoutMs: 30000,
     maxImageBytes: 5 * 1024 * 1024,
     maxTotalBytes: 100 * 1024 * 1024,
     allowedContentTypes: Object.freeze([

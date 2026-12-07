@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 
+import { getTmdbSeason } from '../../api/tmdb.js';
+import TmdbRating from '../ratings/TmdbRating.jsx';
 import { getSeasonDetails } from '../../api/series.js';
 import { formatAirDate, formatCount } from '../../utils/formatSeries.js';
-import Artwork from '../artwork/Artwork.jsx';
 import EmptyState from '../feedback/EmptyState.jsx';
 import ErrorState from '../feedback/ErrorState.jsx';
-import LoadingState from '../feedback/LoadingState.jsx';
 
 import './SeasonEpisodes.css';
 
@@ -14,27 +14,37 @@ function EpisodeRow({ episode }) {
     const overview = typeof episode.overview === 'string' ? episode.overview.trim() : '';
     const airDate = formatAirDate(episode.airDate);
     const runtime = Number.isSafeInteger(episode.runtimeMinutes) && episode.runtimeMinutes > 0
-        ? formatCount(episode.runtimeMinutes, 'minute')
+        ? `${episode.runtimeMinutes} min`
         : null;
 
     return (
         <li className="episode-row">
-            <Artwork artwork={episode.artwork?.still} variant="still" />
+            <span className="episode-number" aria-hidden="true">{String(episode.episodeNumber).padStart(2, '0')}</span>
             <div className="episode-content">
-                <h4>Episode {episode.episodeNumber}{name && ` · ${name}`}</h4>
+                <h4 aria-label={name ? `Episode ${episode.episodeNumber} · ${name}` : undefined}>
+                    {name || `Episode ${episode.episodeNumber}`}
+                </h4>
                 {(runtime || airDate) && (
-                    <ul className="season-card-facts" role="list">
+                    <ul className="episode-facts" role="list">
                         {runtime && <li>{runtime}</li>}
-                        {airDate && <li>Aired <time dateTime={episode.airDate}>{airDate}</time></li>}
+                        {airDate && <li><time dateTime={episode.airDate}>{airDate}</time></li>}
                     </ul>
                 )}
-                {overview && <p className="episode-overview">{overview}</p>}
             </div>
+            {Object.hasOwn(episode, 'tmdbRating') && (
+                <div className="episode-rating">
+                    <TmdbRating value={episode.tmdbRating?.averageRating.toFixed(1) ?? null} unavailable="Not rated" />
+                    {episode.tmdbRating && (
+                        <span className="episode-votes">{formatCount(episode.tmdbRating.numVotes, 'vote')}</span>
+                    )}
+                </div>
+            )}
+            {overview && <p className="episode-overview">{overview}</p>}
         </li>
     );
 }
 
-export default function SeasonEpisodes({ imdbId, seasonNumber }) {
+export default function SeasonEpisodes({ imdbId, tmdbId, seasonNumber }) {
     const panelId = useId();
     const [expanded, setExpanded] = useState(false);
     const [episodes, setEpisodes] = useState(null);
@@ -49,14 +59,14 @@ export default function SeasonEpisodes({ imdbId, seasonNumber }) {
 
         async function loadEpisodes() {
             try {
-                const result = await getSeasonDetails(imdbId, seasonNumber, { signal: controller.signal });
+                const result = await (tmdbId ? getTmdbSeason : getSeasonDetails)(tmdbId ?? imdbId, seasonNumber, { signal: controller.signal });
 
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 if (
-                    result?.imdbId !== imdbId
+                    (tmdbId ? result?.tmdbId !== Number(tmdbId) : result?.imdbId !== imdbId)
                     || result.seasonNumber !== seasonNumber
                     || !Array.isArray(result.episodes)
                     || result.episodes.some((episode) =>
@@ -76,7 +86,7 @@ export default function SeasonEpisodes({ imdbId, seasonNumber }) {
 
         loadEpisodes();
         return () => controller.abort();
-    }, [expanded, episodes, error, imdbId, seasonNumber]);
+    }, [expanded, episodes, error, imdbId, tmdbId, seasonNumber]);
 
     const action = expanded ? 'Hide episodes' : 'Show episodes';
 
@@ -91,13 +101,17 @@ export default function SeasonEpisodes({ imdbId, seasonNumber }) {
                 onClick={() => setExpanded((open) => !open)}
             >
                 {action}
+                <svg className="season-episodes-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                    strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m4 6 4 4 4-4" />
+                </svg>
             </button>
             <div id={panelId} hidden={!expanded}>
                 {expanded && (
                     error ? (
                         <ErrorState compact heading="h4" title="Unable to load episodes" error={error} onRetry={() => setError(null)} />
                     ) : episodes === null ? (
-                        <LoadingState count={0} label="Loading episodes" message="Loading episodes…" />
+                        <p className="episode-loading" role="status">Loading episodes…</p>
                     ) : episodes.length === 0 ? (
                         <EmptyState compact heading="h4" title="No episode details available." description={null} />
                     ) : (

@@ -11,7 +11,7 @@ import {
     validateDownloadedArtwork,
 } from "./validation.js";
 
-export async function verifyArtworkReference(reference, config) {
+export async function verifyArtworkReference(reference, config, { includeBuffer = false } = {}) {
     if (!reference.artwork_file_id) {
         return { status: "pending", needsDownload: true };
     }
@@ -136,6 +136,7 @@ export async function verifyArtworkReference(reference, config) {
         return {
             status: "valid",
             needsDownload: false,
+            ...(includeBuffer ? { buffer } : {}),
         };
     } catch (error) {
         if (error.code === "ENOENT") {

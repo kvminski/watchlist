@@ -1,3 +1,4 @@
+import { getHistoricalMembership, HISTORICAL_CATEGORIES } from './historical-membership.js';
 import pool from '../db.js';
 
 import {
@@ -19,6 +20,22 @@ const SORT_ORDERS = Object.freeze({
         num_votes DESC,
         ranking_score DESC,
         imdb_id ASC
+    `,
+});
+
+const CALENDAR_FILTERS = Object.freeze({
+    seriesPremiere: 'AND start_year = $7::integer',
+    seasonPremiere: `
+        AND start_year < $7::integer
+        AND EXISTS (
+            SELECT 1
+            FROM episodes e
+            WHERE e.title_id = title_rankings.title_id
+              AND e.is_active
+              AND e.season_number >= 2
+              AND e.episode_number = 1
+              AND e.start_year = $7::integer
+        )
     `,
 });
 
@@ -58,6 +75,7 @@ export async function getRanking(
     {
         limit = DEFAULT_LIMIT,
         offset = 0,
+        historicalMemberships,
     } = {},
     client = pool
 ) {
@@ -65,8 +83,16 @@ export async function getRanking(
 
     validatePagination(limit, offset);
 
+    const imdbIds = HISTORICAL_CATEGORIES.includes(ranking)
+        ? await getHistoricalMembership(ranking, historicalMemberships) : null;
     const sortOrder = SORT_ORDERS[preset.sortBy];
 
+    const bounded = preset.cap !== undefined;
+    const year = preset.calendarRule ? new Date().getUTCFullYear() : null;
+    const totalSql = bounded ? 'LEAST(COUNT(*), $6::integer)' : 'COUNT(*)';
+    const limitSql = bounded
+        ? 'LEAST($4::integer, GREATEST($6::bigint - $5::bigint, 0))'
+        : '$4::integer';
     const filterSql = `
         num_votes >= $1::integer
         AND season_count >= $2::integer
@@ -74,6 +100,8 @@ export async function getRanking(
             $3::text IS NULL
             OR title_type = $3::text
         )
+        ${CALENDAR_FILTERS[preset.calendarRule] ?? ''}
+        ${imdbIds ? 'AND imdb_id = ANY($7::text[])' : ''}
     `;
 
     const sql = `
@@ -86,7 +114,7 @@ export async function getRanking(
             LIMIT 1
         ),
         total AS (
-            SELECT COUNT(*) AS total_count
+            SELECT ${totalSql} AS total_count
             FROM title_rankings
             WHERE ${filterSql}
         ),
@@ -110,7 +138,7 @@ export async function getRanking(
             FROM title_rankings
             WHERE ${filterSql}
             ORDER BY ${sortOrder}
-            LIMIT $4::integer
+            LIMIT ${limitSql}
             OFFSET $5::bigint
         ),
         ranked_titles AS (
@@ -156,6 +184,16 @@ export async function getRanking(
         offset,
     ];
 
+    if (bounded) {
+        parameters.push(preset.cap);
+    }
+
+    if (year !== null) {
+        parameters.push(year);
+    } else if (imdbIds) {
+        parameters.push(imdbIds);
+    }
+
     const { rows } = await client.query(
         sql,
         parameters
@@ -189,6 +227,7 @@ export async function getRanking(
         ),
 
         totalCount: Number(result.total_count),
+        ...(year === null ? {} : { year }),
 
         limit,
         offset,

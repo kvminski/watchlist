@@ -38,6 +38,7 @@ export function createRequestExecutor(
 ) {
     let queue = Promise.resolve();
     let nextRequestAt = 0;
+    let rateLimitError;
 
     const statistics = {
         requests: 0,
@@ -48,11 +49,19 @@ export function createRequestExecutor(
     };
 
     async function execute(operation) {
+        if (rateLimitError) {
+            throw rateLimitError;
+        }
+
         for (
             let attempt = 0;
             attempt <= config.maxRetries;
             attempt++
         ) {
+            if (config.maxRequests !== undefined && statistics.requests >= config.maxRequests) {
+                throw new Error("Metadata request budget exceeded");
+            }
+
             const remainingDelay = Math.max(
                 0,
                 nextRequestAt - now()
@@ -85,6 +94,11 @@ export function createRequestExecutor(
 
                 if (error.statusCode === 429) {
                     statistics.rateLimitResponses++;
+
+                    if (config.stopOnRateLimit) {
+                        rateLimitError = error;
+                        throw error;
+                    }
                 }
 
                 if (

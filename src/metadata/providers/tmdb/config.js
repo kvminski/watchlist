@@ -1,7 +1,7 @@
 export const TMDB_CONFIG = Object.freeze({
     baseUrl: 'https://api.themoviedb.org/3/',
     language: 'en-US',
-    timeoutMs: 15000
+    timeoutMs: 30000
 });
 
 export function getTmdbAccessToken() {
