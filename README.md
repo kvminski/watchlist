@@ -1,6 +1,8 @@
 # Watchlist
 
-**No streaming, just discovery.** Watchlist is a personal, non-commercial TV series discovery and software quality assurance portfolio project. It is free to use and has no subscriptions or payments.
+**Live application:** [watchlist.pl](https://watchlist.pl)
+
+**No streaming, just discovery.** Watchlist is a personal, non-commercial TV series discovery and software quality assurance portfolio project, publicly deployed on a Linux VPS. It is free to use and has no subscriptions or payments.
 
 The project grew out of my background in technical support and my interest in finding television worth watching. I use it to develop hands-on skills in test design, accessibility, API and database verification, and release engineering. I use AI-assisted development and validate the results through local tests and browser checks.
 
@@ -29,13 +31,13 @@ The project grew out of my background in technical support and my interest in fi
 | Frontend | React 19, React Router 7, Vite 8, CSS and Lato |
 | API and database | Node.js 24, Express 5, node-postgres and PostgreSQL 17 |
 | QA and development | Node.js test runner, Vitest, React Testing Library, V8 coverage, ESLint, Firefox and Docker Compose |
-| Production design | Nginx, HTTPS, systemd and checksum-verified incremental releases |
+| Production | Linux VPS, Nginx, systemd, Cloudflare DNS and HTTPS, checksum-verified incremental releases |
 
 ## Architecture and security
 
-The React app uses a same-origin Express API. Express reads series, seasons, episodes and ratings from the local PostgreSQL catalogue and serves downloaded artwork from local storage. TMDB is the operational metadata and artwork provider. Browsing and searching do not contact TMDB. Metadata maintenance is invoked manually on the authoritative workstation. The VPS runtime uses a separately prepared catalogue export, content-addressed artwork and a minimal private ranking projection.
+The React app uses a same-origin Express API. Express reads series, seasons, episodes and ratings from the local PostgreSQL catalogue and serves downloaded artwork from local storage. TMDB supplies metadata, ratings and artwork. Browsing and searching use data already stored on the production server. Catalogue maintenance runs manually on the development workstation, and the production runtime uses a separately prepared catalogue export, content-addressed artwork and a minimal ranking projection.
 
-The runtime uses a least-privilege, read-only PostgreSQL role and separate maintenance credentials. API controls include parameterized SQL, request validation, bounded queries, rate limits and HTTP security headers. The production design adds a private HTTPS entry point with Nginx proxying to a loopback-only API. Release files and recovery data are kept outside the public web root. See the [local search API reference](src/api/search.md) and [incremental release design](src/deployment/README.md).
+The runtime uses a least-privilege, read-only PostgreSQL role and separate maintenance credentials. API controls include parameterized SQL, request validation, bounded queries, rate limits and HTTP security headers. Cloudflare manages DNS and proxies public HTTPS to an authenticated origin. Nginx serves the frontend and proxies API requests to Express on loopback. systemd manages the production services. Nginx rate limits keep request bursts within a bounded resource budget. Release files and recovery data are kept outside the public web root. See the [local search API reference](src/api/search.md) and [incremental release design](src/deployment/README.md).
 
 ## Local development
 
@@ -73,8 +75,10 @@ The release checkpoint passed **326 frontend tests**, **91 API tests**, **89 bac
 
 ## Deployment status
 
-Watchlist runs locally. The private deployment design uses reproducible production artifacts and a manually initiated incremental release workflow with checksum validation and rollback. Public hosting and data publication remain pending.
+Watchlist is live at [watchlist.pl](https://watchlist.pl) without a sign-in. Production work included configuring the custom domain, migrating DNS from OVH to Cloudflare, provisioning TLS and origin authentication, restoring PostgreSQL, verifying local artwork, and validating the deployment in a resource-constrained environment. The release workflow uses reproducible artifacts, checksum checks and a documented rollback path.
+
+Private HTTPS acceptance preceded the public launch. Public browser acceptance passed after tuning request limits for ordinary navigation and artwork loading. Cloudflare crawler controls and a dedicated robots.txt are in place. DNSSEC restoration, certificate renewal planning, domain renewal review, automatic service startup verification and final operational documentation remain open.
 
 ## Data sources and attribution
 
-[TMDB](https://www.themoviedb.org/) supplies the active metadata, ratings and artwork. Thank you to the TMDB team and its global community of contributors. This product uses the TMDB API but is not endorsed or certified by TMDB.
+[TMDB](https://www.themoviedb.org/) supplies the active metadata, ratings and artwork. Thank you to the TMDB team and its global community of contributors. This product uses the TMDB API but is not endorsed or certified by TMDB. TMDB data and artwork remain subject to the applicable terms.

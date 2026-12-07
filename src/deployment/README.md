@@ -1,6 +1,6 @@
 # Manual incremental deployment, format 1
 
-Development and catalogue maintenance remain on the authoritative local system. All commands are manually initiated. This tooling is an operator component and stays outside the production web root and application release allowlist. Initial restore, public publication, scheduled maintenance and ranking changes are outside the incremental apply path.
+Development and catalogue maintenance remain on the authoritative local system. All commands are manually initiated. This tooling is an operator component and stays outside the production web root and application release allowlist. Initial restore, public HTTPS activation, scheduled maintenance and ranking changes are outside the incremental apply path. The live site at [watchlist.pl](https://watchlist.pl) serves the approved release through Nginx.
 
 ## Manifest and delta
 
@@ -8,7 +8,7 @@ The manifest records format 1, the release SHA-256 ID, previous accepted ID, sou
 
 The local source manifest remains format 1. The target uses a compact format 2 receipt. It retains the full release ID and predecessor, reviewed source and runtime requirements, application file descriptors, private ranking descriptor, artwork inventory digest, and a count and SHA-256 for each catalogue table. The local computer holds the full manifests and prepares format 2 payloads. An approved payload digest binds both target receipts, row preconditions and file checksums. On the VPS, a PostgreSQL cursor validates the full before and after fingerprints in batches of 1,024 ordered keys and SHA-256 hashes. Only changed rows are read in full for recovery. The target can validate a bundle without the full catalogue manifest or artwork inventory.
 
-The plan reports file and record differences, transfer bytes, restart and DB requirements, and blocked removal/ranking changes. Add the reported payload JSON bytes to staged file bytes for the actual bundle size. Application files removed from the next version remain in older release directories. Catalogue or artwork removals and any ranking change stop generation. All apply operations require a private manifest. A future cleared ranking source needs separate explicit policy and implementation.
+The plan reports file and record differences, transfer bytes, restart and DB requirements, and blocked removal/ranking changes. Add the reported payload JSON bytes to staged file bytes for the actual bundle size. Application files removed from the next version remain in older release directories. Catalogue or artwork removals and any ranking change stop generation. All apply operations require a private manifest. That classification governs deployment artifact handling. Public browsing uses the approved application projection. Ranking-source changes require separate review.
 
 ## Prepare and plan locally
 
@@ -47,7 +47,7 @@ For initial deployment, snapshot with `previous: null`, restore the complete app
 node src/deployment/cli.js target-receipt --base /path/to/private/accepted-full.json \
   --output /path/to/private/accepted-target.json
 ```
- The fixed catalogue remains authoritative locally.
+The fixed catalogue remains authoritative locally.
 
 For **frontend-only** changes, rebuild the compiled frontend in the reviewed allowlisted runtime and confirm the plan has no database, artwork or restart actions. For **backend** changes, replace the reviewed API files and check compatibility; use the explicit restart option only when the plan calls for it. For **dependency** changes, stage a reviewed store at `ROOT/dependencies/<sha256-of-package-lock>` containing the exact `package.json`, `package-lock.json` and an installed `node_modules/`. Install with `npm ci --omit=dev --ignore-scripts --no-audit --no-fund` using an approved dependency source. That separate operator action is not run by the deployment CLI. Frontend and backend releases can reuse this store if the lock is unchanged.
 
