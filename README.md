@@ -1,84 +1,56 @@
 # Watchlist
 
-**Live application:** [watchlist.pl](https://watchlist.pl)
+**[Visit Watchlist.pl](https://watchlist.pl)**
 
-**No streaming, just discovery.** Watchlist is a personal, non-commercial TV series discovery and software quality assurance portfolio project, publicly deployed on a Linux VPS. It is free to use and has no subscriptions or payments.
+**No streaming, just discovery.** Watchlist is a personal, non-commercial TV series discovery project. I built it to gain practical experience in full-stack development, software quality assurance, AI-assisted engineering and running an application in production. My background in technical support shaped the focus on reproducible problems, clear acceptance criteria and behavior I could verify.
 
-The project grew out of my background in technical support and my interest in finding television worth watching. I use it to develop hands-on skills in test design, accessibility, API and database verification, and release engineering. I use AI-assisted development and validate the results through local tests and browser checks.
+## What you can explore
 
-## Features
+- Seven curated rankings with custom Watchlist Scores and shareable, paginated lists.
+- Search across ranked and unranked series, with live suggestions and accent-insensitive matching of displayed and original titles.
+- Series details, TMDB ratings, season posters and expandable, text-only episode lists.
+- A responsive poster-first interface with keyboard navigation, visible focus and support for reduced motion.
 
-- Seven curated TV series rankings with custom Watchlist Scores, shareable URLs and pagination.
-- TMDB community ratings and vote counts, series details, season posters, and expandable text-only episode lists.
-- Search across ranked and unranked titles, with live suggestions and case-insensitive, accent-insensitive matching of displayed and original titles.
-- A responsive poster-first interface with locally served artwork, keyboard navigation, visible focus, and descriptive browser tab titles.
+The verified production catalogue contains **3,830 series**, **13,584 seasons**, **268,191 episodes**, **19,299 artwork files** and **3,154 ranking positions**. Watchlist is free to use.
 
-## Catalogue at the verified release checkpoint
+## Technology and architecture
 
-| Catalogue measure | Total |
-| --- | ---: |
-| TV series | 3,830 |
-| Seasons | 13,584 |
-| Episodes | 268,191 |
-| Retained artwork files | 19,299 |
-| Curated rankings | 7 |
-| Verified ranking positions | 3,154 |
-
-## Technology
-
-| Layer | Tools |
+| Technology | Role in Watchlist |
 | --- | --- |
-| Frontend | React 19, React Router 7, Vite 8, CSS and Lato |
-| API and database | Node.js 24, Express 5, node-postgres and PostgreSQL 17 |
-| QA and development | Node.js test runner, Vitest, React Testing Library, V8 coverage, ESLint, Firefox and Docker Compose |
-| Production | Linux VPS, Nginx, systemd, Cloudflare DNS and HTTPS, checksum-verified incremental releases |
+| React, React Router, Vite, CSS and Lato | Build the browser interface, handle navigation and search URLs, and present responsive layouts with locally served fonts. |
+| Node.js, Express and node-postgres | Expose the same-origin API, validate requests and query the database. |
+| PostgreSQL with ICU | Store the relational catalogue and support Unicode-aware title search. |
+| Docker Compose, Git and ESLint | Provide a local PostgreSQL environment, track reviewed changes and check JavaScript quality. |
+| Vitest, React Testing Library, V8 coverage and the Node.js test runner | Exercise frontend interactions, API contracts and backend regressions, and measure frontend test coverage. |
+| Linux, Nginx, systemd and Cloudflare | Host the application, proxy requests to the API, manage services, and provide public DNS and HTTPS with authenticated origin connectivity. |
 
-## Architecture and security
+The browser uses the Express API for rankings, search and series details. The API reads from PostgreSQL and serves stored artwork. TMDB supplies metadata, ratings and artwork. Normal browsing uses the catalogue already stored on the server.
 
-The React app uses a same-origin Express API. Express reads series, seasons, episodes and ratings from the local PostgreSQL catalogue and serves downloaded artwork from local storage. TMDB supplies metadata, ratings and artwork. Browsing and searching use data already stored on the production server. Catalogue maintenance runs manually on the development workstation, and the production runtime uses a separately prepared catalogue export, content-addressed artwork and a minimal ranking projection.
+## AI-assisted development
 
-The runtime uses a least-privilege, read-only PostgreSQL role and separate maintenance credentials. API controls include parameterized SQL, request validation, bounded queries, rate limits and HTTP security headers. Cloudflare manages DNS and proxies public HTTPS to an authenticated origin. Nginx serves the frontend and proxies API requests to Express on loopback. systemd manages the production services. Nginx rate limits keep request bursts within a bounded resource budget. Release files and recovery data are kept outside the public web root. See the [local search API reference](src/api/search.md) and [incremental release design](src/deployment/README.md).
-
-## Local development
-
-Use Node.js 24, npm and PostgreSQL 17 with ICU support. The repository provides source code, schema migrations and a sanitized configuration example. A populated app requires a separately provisioned, authorized catalogue, matching artwork and a validated private ranking snapshot. These are excluded from Git.
-
-Install the locked dependencies from the repository root:
-
-```bash
-npm ci
-npm --prefix frontend ci
-```
-
-For initial setup, use `.env.example` as a template for an ignored local configuration. Configure the read-only runtime login and point `WATCHLIST_TMDB_SNAPSHOT_FILE` at a separately supplied snapshot. Docker Compose can provide a local PostgreSQL server. Start the API and frontend in separate terminals after provisioning the database and application data:
-
-```bash
-npm run dev:api
-npm --prefix frontend run dev
-```
-
-Open `http://127.0.0.1:5173`. Both development services bind to loopback. The frontend build and mocked tests run without the private catalogue or provider credentials.
+I used AI to break down work, explore designs, draft code and tests, and diagnose failures. I defined requirements and acceptance criteria, reviewed generated changes, and corrected assumptions when the application, browser or logs showed different behavior. I kept project context and decisions in structured notes so work could resume without repeating reviews. Important engineering and production decisions required my approval and verification.
 
 ## Quality assurance
 
-| Check | Command |
-| --- | --- |
-| API contracts, request validation, and security regressions | `npm run test:api` |
-| Import batching, retry and checkpoint recovery with mocked providers | `npm run test:tmdb:batch` |
-| Search and deployment regression fixtures | See the [search](src/api/search.md) and [deployment](src/deployment/README.md) documentation |
-| Frontend components, keyboard interactions, cancellation, and coverage | `npm --prefix frontend run test:coverage` |
-| Frontend lint and production build | `npm --prefix frontend run lint` and `npm --prefix frontend run build` |
+I turned requirements into acceptance criteria and tested normal use, invalid inputs and edge cases. Search tests covered Unicode title matching and pagination. Ranking verification compared exact ordering and scores, while catalogue fingerprints and artwork checksums verified that a restore preserved the expected data. Automated regression suites complemented manual Firefox checks for responsive layouts, keyboard use and normal browsing.
 
-PostgreSQL integration tests use isolated fixtures for Unicode search, catalogue writes, privilege boundaries and transactional rollback. Manual Firefox checks exercise real local catalogue data, responsive layouts, keyboard focus, navigation and zero outbound metadata requests.
+The verified release checkpoint passed **326 frontend tests**, **91 API tests** and **89 backend and deployment regressions**, plus isolated PostgreSQL search and deployment fixtures. Frontend coverage at that checkpoint was **99.45% statements, 95.86% branches, 100% functions and 99.59% lines**. During public acceptance, normal browsing exposed an overly restrictive rate limit. I used the Nginx logs to identify it and repeated browser acceptance after the correction.
 
-The release checkpoint passed **326 frontend tests**, **91 API tests**, **89 backend and deployment regressions**, and isolated PostgreSQL search and deployment fixtures. Frontend coverage was **99.45% statements, 95.86% branches, 100% functions and 99.59% lines**. The project requires at least 95% statements, branches and lines, and 100% functions. The production build and lint also passed.
+## Production deployment
 
-## Deployment status
+Moving Watchlist to a Linux VPS involved preparing the runtime, restoring PostgreSQL, verifying the artwork, and setting up Nginx and systemd. I registered and configured the domain, migrated DNS to Cloudflare and set up HTTPS with authenticated origin connectivity. I rehearsed restoration, backup recovery and rollback locally, then verified the private and public application on the deployed infrastructure. The work included least-privilege configuration and sequencing maintenance to fit the server's memory budget.
 
-Watchlist is live at [watchlist.pl](https://watchlist.pl) without a sign-in. Production work included configuring the custom domain, migrating DNS from OVH to Cloudflare, provisioning TLS and origin authentication, restoring PostgreSQL, verifying local artwork, and validating the deployment in a resource-constrained environment. The release workflow uses reproducible artifacts, checksum checks and a documented rollback path.
+## What I learned
 
-Private HTTPS acceptance preceded the public launch. Public browser acceptance passed after tuning request limits for ordinary navigation and artwork loading. Cloudflare crawler controls and a dedicated robots.txt are in place. DNSSEC restoration, certificate renewal planning, domain renewal review, automatic service startup verification and final operational documentation remain open.
+- How browser state, routing, API contracts and relational data fit together, and how to verify that imports preserve the data those features depend on.
+- How to turn an interface design into testable responsive and accessibility requirements, and use regressions and browser evidence to guide changes.
+- How to review AI-assisted work, document technical decisions and assess the risks of changes to a running service.
+- How Linux service management, DNS, HTTPS, resource limits and a verified rollback affect the reliability of a real deployment.
 
-## Data sources and attribution
+The repository is a portfolio and source-code reference. The [search design](src/api/search.md) and [release design](src/deployment/README.md) describe two parts of the engineering work.
 
-[TMDB](https://www.themoviedb.org/) supplies the active metadata, ratings and artwork. Thank you to the TMDB team and its global community of contributors. This product uses the TMDB API but is not endorsed or certified by TMDB. TMDB data and artwork remain subject to the applicable terms.
+## Data and acknowledgements
+
+[TMDB](https://www.themoviedb.org/) supplies the metadata, ratings and artwork. Thank you to the TMDB team and its global community of contributors. TMDB data and artwork remain subject to the applicable terms.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
