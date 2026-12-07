@@ -78,5 +78,3 @@ Watchlist runs locally. The private deployment design uses reproducible producti
 ## Data sources and attribution
 
 [TMDB](https://www.themoviedb.org/) supplies the active metadata, ratings and artwork. Thank you to the TMDB team and its global community of contributors. This product uses the TMDB API but is not endorsed or certified by TMDB.
-
-The frozen ranking membership and custom scores historically drew on the [IMDb non-commercial datasets](https://developer.imdb.com/non-commercial-datasets/). Information courtesy of IMDb (https://www.imdb.com). Used with permission. The historical rankings remain private, and redistribution rights have not been established. Provider data and artwork remain subject to their applicable terms.
